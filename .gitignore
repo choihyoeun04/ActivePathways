@@ -43,3 +43,12 @@ output/
 results/
 *.tsv
 *.csv
+
+#ActivePathways specific
+ActivePathways/*.Rproj
+ActivePathways/*.Rproj.user
+ActivePathways/*.Rhistory
+ActivePathways/*.RData
+ActivePathways/*.DS_Store
+ActivePathways/Files/*.tsv
+ActivePathways/Files/*.gmt
