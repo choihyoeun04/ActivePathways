@@ -1,3 +1,4 @@
+import json
 from flask import Flask, request, jsonify
 import subprocess
 import os
@@ -55,12 +56,76 @@ def run_activepathways():
         result = subprocess.run(cmd, capture_output=True, text=True, check=True)
     except subprocess.CalledProcessError as e:
         return jsonify({"error": e.stderr}), 500
+    
+    # paths to the outputs
+    pathways_txt = os.path.join(output_dir, "cyto_out_pathways.txt")
+    gmt_file_out = os.path.join(output_dir, "cyto_out_pathways.gmt")  
 
+    # generate Cytoscape.js elements
+    nodes = []
+    with open(pathways_txt) as f:
+        print("in here")
+        next(f)  # skip header
+        for line in f:
+            term_id, term_name, adj_pval = line.strip().split("\t")
+            nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval)}})
+
+
+
+    # parse GMT for edges
+    gene_sets = {}
+    with open(gmt_file_out) as f:
+        for line in f:
+            parts = line.strip().split("\t")
+            gene_sets[parts[0]] = set(parts[2:])
+
+    edges = []
+    threshold = 0.375  #cutoff CAN MAKE THIS USER DEFINED LATER
+
+    ids = list(gene_sets.keys())
+    for i in range(len(ids)):
+        for j in range(i+1, len(ids)):
+            a, b = ids[i], ids[j]
+            set_a, set_b = gene_sets[a], gene_sets[b]
+            intersection = len(set_a & set_b)
+            union = len(set_a | set_b)
+            min_size = min(len(set_a), len(set_b))
+
+            if union == 0 or min_size == 0:
+                continue  # skip empty sets
+
+            jaccard = intersection / union
+            overlap = intersection / min_size
+            combined_weight = 0.5 * jaccard + 0.5 * overlap #CAN ADJUST WEIGHTS LATER BY USER
+
+            if combined_weight >= threshold:
+                edges.append({
+                    "data": {
+                        "id": f"e{i}_{j}",
+                        "source": a,
+                        "target": b,
+                        "weight": combined_weight
+                    }
+                })
+
+    elements = {"nodes": nodes, "edges": edges}
+
+    # write JS file
+    cytoscape_js_file = os.path.join(output_dir, "cytoscapeData.js")
+    with open(cytoscape_js_file, "w") as f:
+        f.write("var elements = ")
+        json.dump(elements, f, indent=2)
+        f.write(";")
+    
     return jsonify({
         "status": "success",
         "log": result.stdout,
         "enriched_pathways_file": enriched_csv,
         "cytoscape_prefix": cytoscape_prefix
     })
+        
 
-#DID NOT CONSIDER BROWN?FISCHER SITUATION IN SCRIPT
+
+
+
+# DID NOT CONSIDER BROWN?FISCHER SITUATION IN SCRIPT
