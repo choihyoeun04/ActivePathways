@@ -25,9 +25,9 @@ def run_activepathways():
     os.makedirs(output_dir, exist_ok=True)
 
     #save uploaded files to input directory
-    pval_path = os.path.join(input_dir, "input_pvalues.tsv")
-    gmt_path = os.path.join(input_dir, "genesets.gmt")
-    fc_path = os.path.join(input_dir, "input_fc.tsv") if fc_file else None
+    pval_path = os.path.join(input_dir, pval_file.filename)
+    gmt_path = os.path.join(input_dir, gmt_file.filename)
+    fc_path = os.path.join(input_dir, fc_file.filename) if fc_file else None
 
     pval_file.save(pval_path)
     gmt_file.save(gmt_path)
@@ -55,7 +55,7 @@ def run_activepathways():
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, check=True)
     except subprocess.CalledProcessError as e:
-        return jsonify({"error": e.stderr}), 500
+        return jsonify({"error": e.stderr, "output": e.stdout}), 500
     
     # paths to the outputs
     pathways_txt = os.path.join(output_dir, "cyto_out_pathways.txt")
@@ -121,7 +121,8 @@ def run_activepathways():
         "status": "success",
         "log": result.stdout,
         "enriched_pathways_file": enriched_csv,
-        "cytoscape_prefix": cytoscape_prefix
+        "cytoscape_prefix": cytoscape_prefix,
+        "elements": elements  #edges and nodes for Cytoscape.js
     })
         
 
