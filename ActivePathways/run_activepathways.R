@@ -1,8 +1,13 @@
-# Alec Bahcheli
-
-
 library(optparse)
 library(ActivePathways)
+library(tools)
+
+# function for getting file extension separator
+get_separator <- function(filename) {
+  ext <- tolower(file_ext(filename))
+  cat("File extension:", ext, "\n")
+  if (ext == "csv") return(",") else return("\t")
+}
 
 # options list for parser options
 option_list <- list(
@@ -23,21 +28,33 @@ parser <- OptionParser(usage = "%prog -i data.csv etc.", option_list=option_list
 # get the parse information and assign to groups in the opt variable
 opt = parse_args(parser)
 
-#gmt file limitations
+# gmt file limitations
 max_genes = 750
 min_genes = 50
 
+# check if files exist
+if (!file.exists(opt$pvalue_file)) stop("pvalue_file not found!")
+if (!is.null(opt$fc_file) && !file.exists(opt$fc_file)) stop("fc_file not found!")
+if (!file.exists(opt$gmt_file)) stop("gmt_file not found!")
+
+
+
+# get file separators
+pval_separator <- get_separator(opt$pvalue_file)
+fc_separator   <- get_separator(opt$fc_file)
+
 # load p-value df
-pval_df = read.csv(opt$pvalue_file, sep='\t', row.names=1)
+pval_df = read.csv(opt$pvalue_file, sep=pval_separator, row.names=1)
 scores = as.matrix(pval_df)
 rownames(scores) = rownames(pval_df)
 
 # load fold change df
 scores_dir <- NULL
 if (!is.null(opt$fc_file)) {
-  fc_df = read.csv(opt$fc_file, sep='\t', row.names=1)
+  fc_df = read.csv(opt$fc_file, sep=fc_separator, row.names=1)
   scores_dir = as.matrix(fc_df)
   rownames(scores_dir) = rownames(fc_df)
+  cat("Number of columns in scores_dir:", ncol(scores_dir), "separator", fc_separator, "\n")
   scores_dir[,c(3,4)] = 0
 }
 
