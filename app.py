@@ -4,8 +4,14 @@ import subprocess
 import os
 import uuid
 
-app = Flask(__name__)
+app = Flask(__name__, static_url_path='/', static_folder='static')
 
+#route to serve the main HTML page
+@app.route("/")
+def index():
+    return app.send_static_file("index.html")
+
+#route to handle ActivePathways execution
 @app.route("/run_activepathways", methods=["POST"])
 def run_activepathways():
 
@@ -64,7 +70,6 @@ def run_activepathways():
     # generate Cytoscape.js elements
     nodes = []
     with open(pathways_txt) as f:
-        print("in here")
         next(f)  # skip header
         for line in f:
             term_id, term_name, adj_pval = line.strip().split("\t")
