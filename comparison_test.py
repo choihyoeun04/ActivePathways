@@ -61,8 +61,8 @@ def compare_networks(cyjs, js):
     return node_diff, edge_diff
 
 if __name__ == "__main__":
-    cyjs_file = "cytoscape_export.cyjs"
-    js_file = "cytoscapeData.js"
+    cyjs_file = "cytoscape_export.cyjs" #get this from cytoscape enrichmentMap
+    js_file = "cytoscapeData.js"        #get this from our app output (is what is used in the webapp)
 
     cyjs_data = load_cyjs(cyjs_file)
 
