@@ -41,7 +41,7 @@ if (!file.exists(opt$gmt_file)) stop("gmt_file not found!")
 
 # get file separators
 pval_separator <- get_separator(opt$pvalue_file)
-fc_separator   <- get_separator(opt$fc_file)
+fc_separator <-  if(!is.null(opt$fc_file)) get_separator(opt$fc_file) else NULL
 
 # load p-value df
 pval_df = read.csv(opt$pvalue_file, sep=pval_separator, row.names=1)
@@ -82,4 +82,4 @@ if (!is.null(scores_dir)) {
 # export enriched pathways
 export_as_CSV(pos_enriched_pathways, opt$enriched_pathways_file)
 
-print("ActivePathways Complete")
+# print("ActivePathways Complete")
