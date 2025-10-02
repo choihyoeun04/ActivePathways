@@ -1,26 +1,68 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="utf-8" />
-  <title>ActivePathways Viewer</title>
+  <title>ActivePathways Network Viewer</title>
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
     }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
     .container {
       display: flex;
       gap: 20px;
       align-items: flex-start;
+      justify-content: center;
     }
-    #uploadForm {
-      flex: 0 0 250px;
+
+    .upload-card {
+      flex: 0 0 280px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
-    #cy {
-      flex: 1;
-      height: 600px;
-      border: 1px solid black;
+
+    .upload-card h2 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #444;
+      text-align: center;
     }
+
+     #uploadForm label {
+      font-weight: bold;
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 5px;
+    }
+    #uploadForm input[type="file"] {
+      width: 100%;
+    }
+
+    button {
+      background: #0074D9;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #005fa3;
+    }
+
     #status {
       margin-top: 10px;
       color: #555;
@@ -31,38 +73,105 @@
       font-style: normal;
       font-weight: bold;
     }
+
+
+  .cy-container {
+    flex: 1;
+    position: relative; /* so we can position the controls inside */
+    height: 600px;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    overflow: hidden; /* keeps buttons from spilling out */
+  } 
+  .cy-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cy-controls button {
+    background: #0074D9;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    width: 36px;
+    height: 36px;
+    text-align: center;
+    line-height: 1;
+  }
+
+.cy-controls button:hover {
+  background: #ddd;
+}
+
+    #cy {
+      width: 100%;
+      height: 100%; /* now fills .cy-container */
+    }
+
   </style>
 </head>
+
 <body>
-  <h1>Upload Files & Visualize</h1>
+  <h1> Active Pathways Network Viewer </h1>
   <div class="container">
-    <form id="uploadForm">
-      <label>P-value file (TSV/CSV):</label><br>
-      <input type="file" name="pvalue_file" required><br><br>
+    <div class="upload-card">
+      <h2>Upload Files</h2>
+      <form id="uploadForm">
+        <label>P-value file (TSV/CSV):</label>
+        <input type="file" name="pvalue_file" required>
 
-      <label>Fold Change file (optional):</label><br>
-      <input type="file" name="fc_file"><br><br>
+        <label>Fold Change file (TSV/CSV) - optional:</label>
+        <input type="file" name="fc_file">
 
-      <label>GMT file:</label><br>
-      <input type="file" name="gmt_file" required><br><br>
+        <label>GMT file:</label>
+        <input type="file" name="gmt_file" required><br><br>
 
-      <button type="submit">Run ActivePathways</button>
-      <div id="status"></div>
-    </form>
+        <button type="submit">Run ActivePathways</button>
+        <div id="status"></div>
+      </form>
+    </div>
 
-    <div id="cy"></div>
+    <div class="cy-container">
+      <div id="cy"></div>
+      <div class="cy-controls">
+        <button id="zoomIn">+</button>
+        <button id="zoomOut">-</button>
+      </div>
+    </div>
   </div>
 
+  
   <script>
     const form = document.getElementById('uploadForm');
     const statusBox = document.getElementById('status');
     const cyDiv = document.getElementById('cy');
+    let cy = null;
+
+    document.getElementById("zoomIn").addEventListener("click", () => {
+      if (cy) cy.zoom(cy.zoom() * 1.2);
+    });
+    document.getElementById("zoomOut").addEventListener("click", () => {
+      if (cy) cy.zoom(cy.zoom() * 0.8);
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       statusBox.textContent = "Running ActivePathways... please wait ⏳";
       statusBox.className = "";
       cyDiv.innerHTML = ""; // clear previous graph
+      if (cy) {
+        cy.destroy();
+        cy = null;
+      }
 
       let formData = new FormData(form);
 
@@ -81,7 +190,7 @@
         let data = await response.json();
 
         statusBox.textContent = "Success ✅ Graph loaded.";
-        cytoscape({
+        cy = cytoscape({
           container: cyDiv,
           elements: data.elements || [], // make sure Flask sends elements!
           style: [
