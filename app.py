@@ -75,8 +75,6 @@ def run_activepathways():
             term_id, term_name, adj_pval = line.strip().split("\t")
             nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval)}})
 
-
-
     # parse GMT for edges
     gene_sets = {}
     with open(gmt_file_out) as f:
@@ -88,6 +86,7 @@ def run_activepathways():
     threshold = 0.375  #cutoff CAN MAKE THIS USER DEFINED LATER
 
     ids = list(gene_sets.keys())
+
     for i in range(len(ids)):
         for j in range(i+1, len(ids)):
             a, b = ids[i], ids[j]
@@ -134,4 +133,4 @@ def run_activepathways():
 
 
 
-# DID NOT CONSIDER BROWN?FISCHER SITUATION IN SCRIPT
+# DID NOT CONSIDER BROWN?FISCHER SITUATION IN SCRIPT - maybe allow for this customization later
