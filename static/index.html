@@ -5,119 +5,7 @@
   <meta charset="utf-8" />
   <title>ActivePathways Network Viewer</title>
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-    }
-
-    h1 {
-      text-align: center;
-      color: #333;
-    }
-
-    .container {
-      display: flex;
-      gap: 20px;
-      align-items: flex-start;
-      justify-content: center;
-    }
-
-    .upload-card {
-      flex: 0 0 280px;
-      background: #fff;
-      border-radius: 12px;
-      border: 1px solid #ddd;
-      padding: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .upload-card h2 {
-      margin-top: 0;
-      font-size: 18px;
-      color: #444;
-      text-align: center;
-    }
-
-     #uploadForm label {
-      font-weight: bold;
-      display: block;
-      margin-top: 10px;
-      margin-bottom: 5px;
-    }
-    #uploadForm input[type="file"] {
-      width: 100%;
-    }
-
-    button {
-      background: #0074D9;
-      color: white;
-      border: none;
-      padding: 10px 15px;
-      border-radius: 6px;
-      cursor: pointer;
-      width: 100%;
-      font-size: 14px;
-    }
-
-    button:hover {
-      background: #005fa3;
-    }
-
-    #status {
-      margin-top: 10px;
-      color: #555;
-      font-style: italic;
-    }
-    #status.error {
-      color: red;
-      font-style: normal;
-      font-weight: bold;
-    }
-
-
-  .cy-container {
-    flex: 1;
-    position: relative; /* so we can position the controls inside */
-    height: 600px;
-    background: white;
-    border-radius: 12px;
-    border: 1px solid #ddd;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    overflow: hidden; /* keeps buttons from spilling out */
-  } 
-  .cy-controls {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .cy-controls button {
-    background: #0074D9;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    padding: 6px 10px;
-    cursor: pointer;
-    font-size: 16px;
-    font-weight: bold;
-    width: 36px;
-    height: 36px;
-    text-align: center;
-    line-height: 1;
-  }
-
-.cy-controls button:hover {
-  background: #ddd;
-}
-
-    #cy {
-      width: 100%;
-      height: 100%; /* now fills .cy-container */
-    }
-
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
@@ -143,69 +31,12 @@
     <div class="cy-container">
       <div id="cy"></div>
       <div class="cy-controls">
-        <button id="zoomIn">+</button>
-        <button id="zoomOut">-</button>
+        <button type="button" id="zoomIn">+</button>
+        <button type="button" id="zoomOut">-</button>
       </div>
     </div>
   </div>
 
-  
-  <script>
-    const form = document.getElementById('uploadForm');
-    const statusBox = document.getElementById('status');
-    const cyDiv = document.getElementById('cy');
-    let cy = null;
-
-    document.getElementById("zoomIn").addEventListener("click", () => {
-      if (cy) cy.zoom(cy.zoom() * 1.2);
-    });
-    document.getElementById("zoomOut").addEventListener("click", () => {
-      if (cy) cy.zoom(cy.zoom() * 0.8);
-    });
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      statusBox.textContent = "Running ActivePathways... please wait ⏳";
-      statusBox.className = "";
-      cyDiv.innerHTML = ""; // clear previous graph
-      if (cy) {
-        cy.destroy();
-        cy = null;
-      }
-
-      let formData = new FormData(form);
-
-      try {
-        let response = await fetch('http://127.0.0.1:5000/run_activepathways', {
-          method: 'POST',
-          body: formData
-        });
-
-        if (!response.ok) {
-          // If server returned an error code
-          let errorData = await response.json();
-          throw new Error(errorData.error || "Server returned an error");
-        }
-
-        let data = await response.json();
-
-        statusBox.textContent = "Success ✅ Graph loaded.";
-        cy = cytoscape({
-          container: cyDiv,
-          elements: data.elements || [], // make sure Flask sends elements!
-          style: [
-            { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#0074D9' } },
-            { selector: 'edge', style: { 'width': 2, 'line-color': '#aaa' } }
-          ],
-          layout: { name: 'cose' }
-        });
-
-      } catch (err) {
-        console.error("Error:", err);
-        statusBox.textContent = "❌ Error: " + err.message;
-        statusBox.className = "error";
-      }
-    });
-  </script>
+  <script src="script.js"></script>
 </body>
 </html>
