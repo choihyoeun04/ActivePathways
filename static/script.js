@@ -18,47 +18,50 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    statusBox.textContent = "Running ActivePathways... please wait ⏳";
+    statusBox.innerHTML = 'Loading Network <span class="hourglass">⏳</span>';
     statusBox.className = "";
     cyDiv.innerHTML = ""; // clear previous graph
     if (cy) {
-    cy.destroy();
-    cy = null;
+        cy.destroy();
+        cy = null;
     }
 
     let formData = new FormData(form);
+    console.log("Submitting form data:", formData);
 
     try {
-    let response = await fetch('http://127.0.0.1:5000/run_activepathways', {
-        method: 'POST',
-        body: formData
-    });
+        let response = await fetch('http://127.0.0.1:5000/run_activepathways', {
+            method: 'POST',
+            body: formData
+        });
 
-    if (!response.ok) {
-        // If server returned an error code
-        let errorData = await response.json();
-        throw new Error(errorData.error || "Server returned an error");
-    }
+        if (!response.ok) {
+            //if error code is returned
+            let errorData = await response.json();
+            throw new Error(errorData.error || "Server returned an error");
+        }
 
-    let data = await response.json();
+        let data = await response.json();
 
-    statusBox.textContent = "Success ✅ Graph loaded.";
-    cy = cytoscape({
-        container: cyDiv,
-        elements: data.elements || [], // make sure Flask sends elements!
-        style: [
-        { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#0074D9' } },
-        { selector: 'edge', style: { 'width': 2, 'line-color': '#aaa' } }
-        ],
-        layout: { name: 'cose' },
-        minZoom: 0.1,
-        maxZoom: 5
-    });
-    cy.resize();
+        statusBox.textContent = "Graph loaded successfully! ✅";
+        statusBox.className = "success";
+        
+        cy = cytoscape({
+            container: cyDiv,
+            elements: data.elements || [], // make sure Flask sends elements!
+            style: [
+            { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#0074D9' } },
+            { selector: 'edge', style: { 'width': 2, 'line-color': '#aaa' } }
+            ],
+            layout: { name: 'cose' },
+            minZoom: 0.1,
+            maxZoom: 5
+        });
+        cy.resize();
 
     } catch (err) {
     console.error("Error:", err);
-    statusBox.textContent = "❌ Error: " + err.message;
+    statusBox.textContent = "Something went wrong, please double-check your input files!";
     statusBox.className = "error";
     }
 });
