@@ -113,6 +113,7 @@ form.addEventListener('submit', async (e) => {
         cy.on('tap', 'edge', function(e){
             const edge = e.target;
             console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
+            console.log('cutoff threshold:', threshold);
         });
 
         //shows -log10(pvalue)_max and gs_size on node click in console (for testing)
