@@ -2,6 +2,7 @@ import json
 from flask import Flask, request, jsonify
 import subprocess
 import os
+import math
 import uuid
 
 app = Flask(__name__, static_url_path='/', static_folder='static')
@@ -73,7 +74,8 @@ def run_activepathways():
         next(f)  # skip header
         for line in f:
             term_id, term_name, adj_pval = line.strip().split("\t")
-            nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval)}})
+            #here log10 pval is calculated for color mapping in Cytoscape.js
+            nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval), "log10_pval": -1*math.log10(float(adj_pval))}})
 
     # parse GMT for edges
     gene_sets = {}
@@ -103,12 +105,13 @@ def run_activepathways():
             combined_weight = 0.5 * jaccard + 0.5 * overlap #CAN ADJUST WEIGHTS LATER BY USER
 
             if combined_weight >= threshold:
+                #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
                 edges.append({
                     "data": {
                         "id": f"e{i}_{j}",
                         "source": a,
                         "target": b,
-                        "weight": combined_weight
+                        "similarity_coefficient": combined_weight
                     }
                 })
 
