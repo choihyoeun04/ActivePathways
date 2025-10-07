@@ -14,14 +14,17 @@
     <div class="upload-card">
       <h2>Upload Files</h2>
       <form id="uploadForm">
-        <label>P-value file (TSV/CSV):</label>
-        <input type="file" name="pvalue_file" required>
+        <label>P-value file (TSV/CSV):
+          <input type="file" name="pvalue_file" required>
+        </label>
 
-        <label>Fold Change file (TSV/CSV) - optional:</label>
-        <input type="file" name="fc_file">
+        <label>Fold Change file (TSV/CSV) - optional:
+          <input type="file" name="fc_file">
+        </label>
 
-        <label>GMT file:</label>
-        <input type="file" name="gmt_file" required><br><br>
+        <label>GMT file:
+          <input type="file" name="gmt_file" required>
+        </label>
 
         <button type="submit">Run ActivePathways</button>
         <div id="status"></div>
