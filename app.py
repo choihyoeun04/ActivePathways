@@ -69,24 +69,26 @@ def run_activepathways():
     gmt_file_out = os.path.join(output_dir, "cyto_out_pathways.gmt")  
 
     # generate Cytoscape.js elements
+    # parse GMT for edges
+    gene_sets = {}
+    gs_sizes = {}
+    with open(gmt_file_out) as f:
+        for line in f:
+            parts = line.strip().split("\t")
+            gene_sets[parts[0]] = set(parts[2:])
+            gs_sizes[parts[0]] = len(parts[2:])
+    
     nodes = []
     with open(pathways_txt) as f:
         next(f)  # skip header
         for line in f:
             term_id, term_name, adj_pval = line.strip().split("\t")
             #here log10 pval is calculated for color mapping in Cytoscape.js
-            nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval), "log10_pval": -1*math.log10(float(adj_pval))}})
+            nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval), "log10_pval": -1*math.log10(float(adj_pval)), "gs_size": gs_sizes.get(term_id)}})
 
-    # parse GMT for edges
-    gene_sets = {}
-    with open(gmt_file_out) as f:
-        for line in f:
-            parts = line.strip().split("\t")
-            gene_sets[parts[0]] = set(parts[2:])
 
     edges = []
     threshold = 0.375  #cutoff CAN MAKE THIS USER DEFINED LATER
-
     ids = list(gene_sets.keys())
 
     for i in range(len(ids)):

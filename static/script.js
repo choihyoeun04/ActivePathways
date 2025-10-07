@@ -62,8 +62,8 @@ form.addEventListener('submit', async (e) => {
                         'text-max-width': 110,
 
                         // node size based on significance, smaller pval -> larger node
-                        'width': 'mapData(pval, 0.05, 1e-10, 20, 100)',
-                        'height': 'mapData(pval, 0.05, 1e-10, 20, 100)',
+                        'width': 'mapData(gs_size, 2, 500, 20, 60)',
+                        'height': 'mapData(gs_size, 2, 500, 20, 60)',
 
                         // node color based on p-value
                         // more significant (low pval) -> darker/redder color
@@ -112,10 +112,11 @@ form.addEventListener('submit', async (e) => {
             console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
         });
 
-        //shows -log10(pvalue)_max on node click in console (for testing)
+        //shows -log10(pvalue)_max and gs_size on node click in console (for testing)
         cy.on('tap', 'node', function(e){
             const node = e.target;
             console.log('-log10(pvalue)_max:', node.data('log10_pval'));
+            console.log('gs_size:', node.data('gs_size'));
         });
 
     } catch (err) {
