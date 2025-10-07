@@ -42,22 +42,81 @@ form.addEventListener('submit', async (e) => {
         }
 
         let data = await response.json();
+        console.log("Received data:", data);
 
         statusBox.textContent = "Graph loaded successfully! ✅";
         statusBox.className = "success";
-        
+
         cy = cytoscape({
             container: cyDiv,
             elements: data.elements || [], // make sure Flask sends elements!
             style: [
-            { selector: 'node', style: { 'label': 'data(label)', 'background-color': '#0074D9' } },
-            { selector: 'edge', style: { 'width': 2, 'line-color': '#aaa' } }
+                // style for all nodes
+                {
+                    selector: 'node',
+                    style: {
+                        'label': 'data(label)',
+                        'text-valign': 'center',
+                        'text-halign': 'center',
+                        'text-wrap': 'wrap',
+                        'text-max-width': 110,
+
+                        // node size based on significance, smaller pval -> larger node
+                        'width': 'mapData(pval, 0.05, 1e-10, 20, 100)',
+                        'height': 'mapData(pval, 0.05, 1e-10, 20, 100)',
+
+                        // node color based on p-value
+                        // more significant (low pval) -> darker/redder color
+                        'background-color': 'mapData(log10_pval, 0, 12.9, #F7F7F7, #EF8A62)',
+
+                        'border-color': '#555',
+                        'border-width': 1,
+                        'color': '#111',
+                        'font-size': 10
+                    }
+                },
+
+                // style for all edges
+                {
+                    selector: 'edge',
+                    style: {
+                        // thicker edges = higher similarity coefficient
+                        'width': 'mapData(similarity_coefficient, 0.375, 1, 1, 5)', /*REMINDER: cutoff may not always be this, depending on what is inputted by user later on!!*/
+                        'line-color': '#A6CEE3',
+                        // 'curve-style': 'bezier'
+                    }
+                },
+
+                // optional: hover effect
+                {
+                    selector: 'node:selected',
+                    style: {
+                        'border-width': 2,
+                        'border-color': '#5b5959'
+                    }
+                }
             ],
-            layout: { name: 'cose' },
+            layout: {
+                name: 'cose',
+                padding: 20
+            },
             minZoom: 0.1,
-            maxZoom: 5
+            maxZoom: 5  
+
         });
         cy.resize();
+
+        //shows similarity coefficient on edge click in console (for testing)
+        cy.on('tap', 'edge', function(e){
+            const edge = e.target;
+            console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
+        });
+
+        //shows -log10(pvalue)_max on node click in console (for testing)
+        cy.on('tap', 'node', function(e){
+            const node = e.target;
+            console.log('-log10(pvalue)_max:', node.data('log10_pval'));
+        });
 
     } catch (err) {
     console.error("Error:", err);
