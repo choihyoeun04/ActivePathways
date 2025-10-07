@@ -45,6 +45,12 @@ def run_activepathways():
     cytoscape_prefix = os.path.join(output_dir, "cyto_out_")
     enriched_csv = os.path.join(output_dir, "enriched.csv")
 
+    # read cutoff threshold (optional, default 0.375)
+    try:
+        threshold = float(request.form.get("threshold", 0.375))
+    except (TypeError, ValueError):
+        threshold = 0.375
+
     #build Rscript command
     rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe" #HARDCODED SHOULD NOT STAY THIS WAY
     cmd = [
@@ -88,9 +94,8 @@ def run_activepathways():
 
 
     edges = []
-    threshold = 0.375  #cutoff CAN MAKE THIS USER DEFINED LATER
-    ids = list(gene_sets.keys())
 
+    ids = list(gene_sets.keys())
     for i in range(len(ids)):
         for j in range(i+1, len(ids)):
             a, b = ids[i], ids[j]
@@ -104,16 +109,15 @@ def run_activepathways():
 
             jaccard = intersection / union
             overlap = intersection / min_size
-            combined_weight = 0.5 * jaccard + 0.5 * overlap #CAN ADJUST WEIGHTS LATER BY USER
+            combined_weight = 0.5 * jaccard + 0.5 * overlap  # weights adjustable later
 
             if combined_weight >= threshold:
-                #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
                 edges.append({
                     "data": {
                         "id": f"e{i}_{j}",
                         "source": a,
                         "target": b,
-                        "similarity_coefficient": combined_weight
+                        "similarity_coefficient": combined_weight #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
                     }
                 })
 

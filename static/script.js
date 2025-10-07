@@ -47,6 +47,9 @@ form.addEventListener('submit', async (e) => {
         statusBox.textContent = "Graph loaded successfully! ✅";
         statusBox.className = "success";
 
+        const thresholdInput = document.getElementById('threshold');
+        const threshold = thresholdInput ? (parseFloat(thresholdInput.value) || 0.375) : 0.375;
+
         cy = cytoscape({
             container: cyDiv,
             elements: data.elements || [], // make sure Flask sends elements!
@@ -81,9 +84,9 @@ form.addEventListener('submit', async (e) => {
                     selector: 'edge',
                     style: {
                         // thicker edges = higher similarity coefficient
-                        'width': 'mapData(similarity_coefficient, 0.375, 1, 1, 5)', /*REMINDER: cutoff may not always be this, depending on what is inputted by user later on!!*/
+                        'width': `mapData(similarity_coefficient, ${threshold}, 1, 1, 5)`,
                         'line-color': '#A6CEE3',
-                        // 'curve-style': 'bezier'
+                        'curve-style': 'bezier'
                     }
                 },
 
