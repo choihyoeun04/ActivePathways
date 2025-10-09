@@ -11,15 +11,19 @@ Getting Started
 
   For example:
     on Windows:
+    '''
       rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"
+    '''
   
     on macOS/Linux:
+    '''
       rscript_path = "/usr/local/bin/Rscript"
+    '''
 
 3.Quick Start
   1. Clone the Repository
-      git clone https://github.com/reimandlab/ActivePathways-Web.git
-      cd ActivePathways-Web
+      '''git clone https://github.com/reimandlab/ActivePathways-Web.git
+      cd ActivePathways-Web'''
 
   2. Create and Activate a Virtual Environment
     on Windows (PowerShell):
