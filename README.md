@@ -24,31 +24,33 @@ For example:
 **On macOS/Linux:**
 ```rscript_path = "/usr/local/bin/Rscript"```
 
+---
+
 ## 3. Quick Start
   ### 1. Clone the Repository
-      ```git clone https://github.com/reimandlab/ActivePathways-Web.git
-      cd ActivePathways-Web```
+      git clone https://github.com/reimandlab/ActivePathways-Web.git
+      cd ActivePathways-Web
 
   ### 2. Create and Activate a Virtual Environment
+  
   **On Windows (PowerShell):**
-    ```
+  
     python -m venv <name of your venv>
     <name of your venv>\Scripts\Activate
-    ```
+    
   **On macOS/Linux:**
-    ```
+    
     python3 -m venv <name of your venv>
     source <name of your venv>/bin/activate
-    ```
 
   ### 3. Install Dependencies
-  ```pip install -r requirements.txt```
+    pip install -r requirements.txt
 
   ### 4. Run the App
-  ```flask run```
+    flask run
 
   Now, you can open your browser and go to:
-  http://127.0.0.1:5000, or whichever development server is displayed in the terminal
+  http://127.0.0.1:5000, or whichever development server is displayed in the terminal.
 
 
 
