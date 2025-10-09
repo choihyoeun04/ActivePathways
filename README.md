@@ -20,7 +20,7 @@ For example:
 
 **On Windows:**
 ```python
-rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"
+rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"```
 
 **On macOS/Linux:**
 ```python
