@@ -19,8 +19,7 @@ In the `app.py` file, update the `rscript_path` variable to match the location o
 For example:
 
 **On Windows:**
-```python
-rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"```
+```rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"```
 
 **On macOS/Linux:**
 ```python
