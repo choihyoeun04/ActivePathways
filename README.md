@@ -39,14 +39,10 @@ Getting Started
     ```
 
   3. Install Dependencies
-  ```
-    pip install -r requirements.txt
-  ```
+  ```pip install -r requirements.txt```
 
   4. Run the App
-  ```
-    flask run
-  ```
+  ```flask run```
 
     Now, you can open your browser and go to:
     http://127.0.0.1:5000, or whichever development server is displayed in the terminal
