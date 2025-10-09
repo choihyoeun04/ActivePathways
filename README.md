@@ -2,11 +2,11 @@ This web application integrates ActivePathways (R) with Cytoscape.js (JavaScript
 
 ### Getting Started
 
-**1.** Before running this project, make sure you have:
+## **1.** Before running this project, make sure you have:
     - Python 3.8+ installed
     - R installed on your system
 
-**2.** You must have the Rscript.exe path correctly set in app.py.
+## **2.** You must have the Rscript.exe path correctly set in app.py.
   In the app.py file, update the rscript_path variable to match the location of your Rscript executable.
 
   For example:
@@ -15,12 +15,12 @@ This web application integrates ActivePathways (R) with Cytoscape.js (JavaScript
     on macOS/Linux:
     ```rscript_path = "/usr/local/bin/Rscript"```
 
-**3. Quick Start**
-  **1.** Clone the Repository
+## **3. Quick Start**
+  # **1. Clone the Repository**
       ```git clone https://github.com/reimandlab/ActivePathways-Web.git
       cd ActivePathways-Web```
 
-  **2.** Create and Activate a Virtual Environment
+  # **2. Create and Activate a Virtual Environment**
     on Windows (PowerShell):
     ```
     python -m venv <name of your venv>
@@ -33,10 +33,10 @@ This web application integrates ActivePathways (R) with Cytoscape.js (JavaScript
     source <name of your venv>/bin/activate
     ```
 
-  **3.** Install Dependencies
+  # **3. Install Dependencies**
   ```pip install -r requirements.txt```
 
-  **4.** Run the App
+  # **4. Run the App**
   ```flask run```
 
     Now, you can open your browser and go to:
