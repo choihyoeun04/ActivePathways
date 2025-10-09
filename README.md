@@ -11,16 +11,11 @@ This web application integrates ActivePathways (R) with Cytoscape.js (JavaScript
 
   For example:
     on Windows:
-    ```
-      rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"
-    ```
-  
+    ```rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"```
     on macOS/Linux:
-    ```
-      rscript_path = "/usr/local/bin/Rscript"
-    ```
+    ```rscript_path = "/usr/local/bin/Rscript"```
 
-**3. Quick Start **
+**3. Quick Start**
   **1.** Clone the Repository
       ```git clone https://github.com/reimandlab/ActivePathways-Web.git
       cd ActivePathways-Web```
