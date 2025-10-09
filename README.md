@@ -1,42 +1,53 @@
-This web application integrates ActivePathways (R) with Cytoscape.js (JavaScript) to visualize pathway enrichment networks.
+# ActivePathways-Web
 
-### Getting Started
+This web application integrates **ActivePathways (R)** with **Cytoscape.js (JavaScript)** to visualize pathway enrichment networks.
 
-## **1.** Before running this project, make sure you have:
-    - Python 3.8+ installed
-    - R installed on your system
+---
 
-## **2.** You must have the Rscript.exe path correctly set in app.py.
-  In the app.py file, update the rscript_path variable to match the location of your Rscript executable.
+## 1. Requirements
 
-  For example:
-    on Windows:
-    ```rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"```
-    on macOS/Linux:
-    ```rscript_path = "/usr/local/bin/Rscript"```
+Before running this project, make sure you have:
+- **Python 3.8+** installed  
+- **R** installed on your system  
+
+---
+
+## 2. Set the Rscript Path
+
+In the `app.py` file, update the `rscript_path` variable to match the location of your Rscript executable.
+
+For example:
+
+**On Windows:**
+```python
+rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"
+
+**On macOS/Linux:**
+```python
+rscript_path = "/usr/local/bin/Rscript"
 
 ## **3. Quick Start**
-  # **1. Clone the Repository**
+  ### **1. Clone the Repository**
       ```git clone https://github.com/reimandlab/ActivePathways-Web.git
       cd ActivePathways-Web```
 
-  # **2. Create and Activate a Virtual Environment**
-    on Windows (PowerShell):
+  ### **2. Create and Activate a Virtual Environment**
+    **on Windows (PowerShell):**
     ```
     python -m venv <name of your venv>
     <name of your venv>\Scripts\Activate
     ```
 
-    on macOS/Linux:
+    **on macOS/Linux:**
     ```
     python3 -m venv <name of your venv>
     source <name of your venv>/bin/activate
     ```
 
-  # **3. Install Dependencies**
+  ### **3. Install Dependencies**
   ```pip install -r requirements.txt```
 
-  # **4. Run the App**
+  ### **4. Run the App**
   ```flask run```
 
     Now, you can open your browser and go to:
