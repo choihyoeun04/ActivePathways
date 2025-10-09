@@ -1,6 +1,6 @@
 This web application integrates ActivePathways (R) with Cytoscape.js (JavaScript) to visualize pathway enrichment networks.
 
-Getting Started
+##Getting Started
 
 1. Before running this project, make sure you have:
     - Python 3.8+ installed
