@@ -4,6 +4,8 @@ import subprocess
 import os
 import math
 import uuid
+import sys
+sys.stdout.flush()
 
 app = Flask(__name__, static_url_path='/', static_folder='static')
 
@@ -73,11 +75,23 @@ def run_activepathways():
     # paths to the outputs
     pathways_txt = os.path.join(output_dir, "cyto_out_pathways.txt")
     gmt_file_out = os.path.join(output_dir, "cyto_out_pathways.gmt")  
+    # subgroups_txt = os.path.join(output_dir, "cyto_out_subgroups.txt") #using this for the pie chart on nodes
+
+    # # parse subgroups for pie chart data
+    # pie_data = {}
+    # with open(subgroups_txt) as f:
+    #     for line in f:
+    #         parts = line.strip().split("\t")
+    #         term_id = parts[0]
+    #         subgroup_counts = list(map(int, parts[2:]))
+           
+    #         # pie_data[term_id] = subgroup_counts
 
     # generate Cytoscape.js elements
     # parse GMT for edges
     gene_sets = {}
     gs_sizes = {}
+
     with open(gmt_file_out) as f:
         for line in f:
             parts = line.strip().split("\t")
@@ -96,6 +110,7 @@ def run_activepathways():
     edges = []
 
     ids = list(gene_sets.keys())
+
     for i in range(len(ids)):
         for j in range(i+1, len(ids)):
             a, b = ids[i], ids[j]
