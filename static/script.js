@@ -39,31 +39,34 @@ function updateNodeStyles() {
     if (showPie) {
 
         // reset all nodes before applying pies
-        cy.nodes().forEach(node => {
-            const data = node.data();
-            const style = {
-                'pie-size': '100%',
-                'pie-start-angle': '270deg'
-            };
+        cy.batch(() => {
+            cy.nodes().forEach(node => {
+                const data = node.data();
+                const style = {
+                    'pie-size': '100%',
+                    'pie-start-angle': '270deg'
+                };
 
-            let i = 1;
+                let i = 1;
             
-            while (data[`pie-${i}-background-color`]) {
-                style[`pie-${i}-background-color`] = data[`pie-${i}-background-color`];
-                style[`pie-${i}-background-size`] = data[`pie-${i}-background-size`];
-                i++;
-            }
+                while (data[`pie-${i}-background-color`]) {
+                    style[`pie-${i}-background-color`] = data[`pie-${i}-background-color`];
+                    style[`pie-${i}-background-size`] = data[`pie-${i}-background-size`];
+                    i++;
+                }
 
-            // apply the computed style to the node
-            node.style(style);
+                // apply the computed style to the node
+                node.style(style);
+            });
         });
     }
     
     else {
-
-        cy.nodes().forEach(node => {
-            node.style({
-                'pie-size': 0,
+        cy.batch(() => {
+            cy.nodes().forEach(node => {
+                node.style({
+                    'pie-size': 0,
+                });
             });
         });
     }
