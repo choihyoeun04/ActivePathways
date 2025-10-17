@@ -4,8 +4,59 @@ import subprocess
 import os
 import math
 import uuid
-import sys
-sys.stdout.flush()
+import pandas as pd
+import re
+
+
+#split instruct line into lists we can use later
+def parse_instruct(instruct_line):
+    match = re.search(
+        r'piechart:\s*attributelist="([^"]+)"\s*colorlist="([^"]+)"(?:\s*showlabels=(\w+))?', instruct_line
+    )
+
+    if not match:
+        return None
+    
+    attributes = match.group(1).split(',')
+    colors = match.group(2).split(',')
+    showlabels = match.group(3)
+    showlabels = showlabels and showlabels.lower() == 'true'
+
+    return {
+        "attributes": attributes,
+        "colors": colors,
+        "showlabels": showlabels,
+    }
+
+#building on node data
+def make_node(term_id, instruct_info, subgroup_row):
+    #adds pie data only for the relevant attributes (those with value of 1)
+
+    attributes = instruct_info["attributes"]
+    colors = instruct_info["colors"]
+
+    #get active subgroups (columns with value 1)
+    active_indices = [i for i, attr in enumerate(attributes) if subgroup_row.get(attr, 0) == 1]
+
+    n_active = len(active_indices) #should always be > 0
+
+    size_each = 100 / n_active
+
+    node = {
+        "data": {
+            "id": term_id,
+            "pie-labels": [attributes[i] for i in active_indices],
+            "showlabels": instruct_info["showlabels"],
+            "subgroupData": subgroup_row.to_dict()
+        }
+    }
+
+    # Only create slices for active subgroups
+    for j, i in enumerate(active_indices):
+        node["data"][f'pie-{j+1}-background-color'] = colors[i]
+        node["data"][f'pie-{j+1}-background-size'] = size_each
+
+    return node
 
 app = Flask(__name__, static_url_path='/', static_folder='static')
 
@@ -75,17 +126,7 @@ def run_activepathways():
     # paths to the outputs
     pathways_txt = os.path.join(output_dir, "cyto_out_pathways.txt")
     gmt_file_out = os.path.join(output_dir, "cyto_out_pathways.gmt")  
-    # subgroups_txt = os.path.join(output_dir, "cyto_out_subgroups.txt") #using this for the pie chart on nodes
-
-    # # parse subgroups for pie chart data
-    # pie_data = {}
-    # with open(subgroups_txt) as f:
-    #     for line in f:
-    #         parts = line.strip().split("\t")
-    #         term_id = parts[0]
-    #         subgroup_counts = list(map(int, parts[2:]))
-           
-    #         # pie_data[term_id] = subgroup_counts
+    subgroups_txt = os.path.join(output_dir, "cyto_out_subgroups.txt") #using this for the pie chart on nodes
 
     # generate Cytoscape.js elements
     # parse GMT for edges
@@ -98,13 +139,38 @@ def run_activepathways():
             gene_sets[parts[0]] = set(parts[2:])
             gs_sizes[parts[0]] = len(parts[2:])
     
-    nodes = []
+    nodes = {}
+
+    # parse subgroups for pie chart data
+    # read the txt file
+    subgroupData = pd.read_csv(subgroups_txt, sep="\t", engine="python")
+ 
+    for _, row in subgroupData.iterrows():
+        term_id = row["term_id"]
+        instruct = parse_instruct(row["instruct"])
+        if not instruct:
+            continue
+
+        # build node with full subgroup info
+        node = make_node(term_id, instruct, row)
+        nodes[term_id] = node
+
     with open(pathways_txt) as f:
         next(f)  # skip header
         for line in f:
             term_id, term_name, adj_pval = line.strip().split("\t")
+            
             #here log10 pval is calculated for color mapping in Cytoscape.js
-            nodes.append({"data": {"id": term_id, "label": term_name, "pval": float(adj_pval), "log10_pval": -1*math.log10(float(adj_pval)), "gs_size": gs_sizes.get(term_id)}})
+            nodes[term_id]["data"].update({
+                "id": term_id, 
+                "label": term_name, 
+                "pval": float(adj_pval),
+                "log10_pval": -1*math.log10(float(adj_pval)), 
+                "gs_size": gs_sizes.get(term_id)})
+
+
+    # Final nodes list
+    nodes = list(nodes.values())
 
 
     edges = []
