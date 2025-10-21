@@ -259,6 +259,29 @@ loadSessionBtn.addEventListener('click', () => {
     }
 });
 
+//new session listener 
+newSessionBtn.addEventListener('click', () => {
+    // check if there's unsaved data and show confirmation
+    if (hasUnsavedData()) {
+        confirmAction(
+            "WARNING: Your current session may not have been saved!\n\n" +
+            "Are you sure you want to start a new session? " +
+            "This will clear your current work.\n\n" +
+            "Click OK to continue or Cancel to keep your current session.",
+            () => {
+                // user confirmed, proceed with clearing session
+                clearCurrentSession();
+            }
+        );
+    } else {
+        // no unsaved data, proceed directly
+        clearCurrentSession();
+    }
+});
+
+
+//FUNCTIONS
+
 // helper function to handle file selection for loading session
 function selectSessionFile() {
     // create a file input element
@@ -305,30 +328,6 @@ function selectSessionFile() {
     fileInput.click();
     document.body.removeChild(fileInput);
 }
-
-
-//new session listener 
-newSessionBtn.addEventListener('click', () => {
-    // check if there's unsaved data and show confirmation
-    if (hasUnsavedData()) {
-        confirmAction(
-            "WARNING: Your current session may not have been saved!\n\n" +
-            "Are you sure you want to start a new session? " +
-            "This will clear your current work.\n\n" +
-            "Click OK to continue or Cancel to keep your current session.",
-            () => {
-                // user confirmed, proceed with clearing session
-                clearCurrentSession();
-            }
-        );
-    } else {
-        // no unsaved data, proceed directly
-        clearCurrentSession();
-    }
-});
-
-
-//FUNCTIONS
 
 // helper function to clear current session
 function clearCurrentSession() {
