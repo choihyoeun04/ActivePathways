@@ -205,48 +205,43 @@ form.addEventListener('submit', async (e) => {
 //save session listener
 
 saveSessionBtn.addEventListener('click', () => {
-    console.log('Save session clicked!');
     if (!cy) {
         alert("There is no session to save yet!");
         return;
     }
 
     //collecting session data
-    console.log('Collecting session data...');
-
     const sessionData = {
         elements: cy.json().elements,
         style: cy.json().style,
         layout: currentLayoutConfig,
     }
-    console.log('Session data collected:', sessionData);
 
     const blob = new Blob([JSON.stringify(sessionData, null, 2)], { type: 'application/json' });
-    console.log('Blob created, size:', blob.size);
     
-    // Generate a timestamped default filename
+    // generate a timestamped default filename
     const now = new Date();
     const timestamp = now.toISOString().slice(0, 19).replace(/:/g, '-');
     const defaultFilename = `activePathways_session_${timestamp}.json`;
     
-    // Simple approach: create download link and trigger it
+    // simple approach: create download link and trigger it
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = defaultFilename;
     
-    // Add to DOM and click
+    // add to DOM and click
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     
-    // Clean up
+    // clean up
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 
 });
 
 //load session listener 
 loadSessionBtn.addEventListener('click', () => {
-    // Check if there's unsaved data and show confirmation
+    // check if there's unsaved data and show confirmation
     if (hasUnsavedData()) {
         confirmAction(
             "WARNING: Your current session may not have been saved!\n\n" +
@@ -254,19 +249,19 @@ loadSessionBtn.addEventListener('click', () => {
             "This will replace your current work.\n\n" +
             "Click OK to continue or Cancel to keep your current session.",
             () => {
-                // User confirmed, proceed with file selection
+                // user confirmed, proceed with file selection
                 selectSessionFile();
             }
         );
     } else {
-        // No unsaved data, proceed directly
+        // no unsaved data, proceed directly
         selectSessionFile();
     }
 });
 
-// Helper function to handle file selection for loading session
+// helper function to handle file selection for loading session
 function selectSessionFile() {
-    // Create a file input element
+    // create a file input element
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = '.json';
@@ -280,20 +275,19 @@ function selectSessionFile() {
         reader.onload = (e) => {
             try {
                 const sessionData = JSON.parse(e.target.result);
-                console.log('Loaded session data:', sessionData);
                 
-                // Clear current graph if exists
+                // clear current graph if exists
                 if (cy) {
                     cy.destroy();
                     cy = null;
                 }
                 cyDiv.innerHTML = "";
                 
-                // Update status
+                // update status
                 statusBox.textContent = "Loading saved session... ⏳";
                 statusBox.className = "";
                 
-                // Restore the session
+                // restore the session
                 restoreSession(sessionData);
                 
             } catch (error) {
@@ -306,7 +300,7 @@ function selectSessionFile() {
         reader.readAsText(file);
     });
     
-    // Trigger file selection
+    // trigger file selection
     document.body.appendChild(fileInput);
     fileInput.click();
     document.body.removeChild(fileInput);
@@ -315,7 +309,7 @@ function selectSessionFile() {
 
 //new session listener 
 newSessionBtn.addEventListener('click', () => {
-    // Check if there's unsaved data and show confirmation
+    // check if there's unsaved data and show confirmation
     if (hasUnsavedData()) {
         confirmAction(
             "WARNING: Your current session may not have been saved!\n\n" +
@@ -323,49 +317,49 @@ newSessionBtn.addEventListener('click', () => {
             "This will clear your current work.\n\n" +
             "Click OK to continue or Cancel to keep your current session.",
             () => {
-                // User confirmed, proceed with clearing session
+                // user confirmed, proceed with clearing session
                 clearCurrentSession();
             }
         );
     } else {
-        // No unsaved data, proceed directly
+        // no unsaved data, proceed directly
         clearCurrentSession();
     }
 });
 
-// Helper function to clear current session
+
+//FUNCTIONS
+
+// helper function to clear current session
 function clearCurrentSession() {
-    // Clear current graph
+    // clear current graph
     if (cy) {
         cy.destroy();
         cy = null;
     }
     cyDiv.innerHTML = "";
     
-    // Remove pie toggle
+    // remove pie toggle
     const existingToggle = document.getElementById('pieToggle');
     if (existingToggle) existingToggle.parentElement.remove();
     
-    // Reset state
+    // reset state
     showPie = false;
     currentLayoutConfig = null;
     
-    // Clear status
+    // clear status
     statusBox.textContent = "";
     statusBox.className = "";
-    
-    console.log('New session started');
 }
 
 
-//FUNCTIONS
 
-// Helper function to check if there's unsaved data
+// helper function to check if there's unsaved data
 function hasUnsavedData() {
     return cy && cy.nodes().length > 0;
 }
 
-// Helper function to show confirmation dialog
+// helper function to show confirmation dialog
 function confirmAction(message, onConfirm) {
     const confirmed = confirm(message);
     if (confirmed) {
@@ -373,13 +367,13 @@ function confirmAction(message, onConfirm) {
     }
 }
 
-// Function to restore a saved session
+// function to restore a saved session
 function restoreSession(sessionData) {
     try {
-        // Store the layout configuration
+        // store the layout configuration
         currentLayoutConfig = sessionData.layout;
         
-        // Create Cytoscape graph with saved data
+        // create Cytoscape graph with saved data
         cy = cytoscape({
             container: cyDiv,
             elements: sessionData.elements,
@@ -391,7 +385,7 @@ function restoreSession(sessionData) {
         
         cy.resize();
         
-        // Recreate the pie toggle if it existed in the original session
+        // recreate the pie toggle if it existed in the original session
         if (!document.getElementById('pieToggle')) {
             const pieToggleContainer = document.createElement('label');
             pieToggleContainer.innerHTML = `<input type="checkbox" id="pieToggle"> Pie Chart Display`;
@@ -406,13 +400,12 @@ function restoreSession(sessionData) {
             });
         }
         
-        // Apply current pie chart state
+        // apply current pie chart state
         updateNodeStyles();
         
         statusBox.textContent = "Session loaded successfully! ✅";
         statusBox.className = "success";
         
-        console.log('Session restored successfully');
         
     } catch (error) {
         console.error('Error restoring session:', error);
