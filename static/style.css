@@ -17,13 +17,20 @@ h1 {
     justify-content: center;
 }
 
-.upload-card{
+.left-column {
     flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    
+}
+
+.upload-card{
     background: aliceblue;
     border-radius: 12px;
     border: 1px solid #ddd;
-    padding: 20px;
+    padding: 20px 20px 5px 20px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 15px;
 }
 .upload-card h2 {
     margin-top: 0;
@@ -43,7 +50,7 @@ h1 {
 }
 
 button {
-    background: rgb(142, 201, 191);;
+    background: rgb(142, 201, 191);
     color: white;
     border: none;
     padding: 10px 15px;
@@ -51,9 +58,22 @@ button {
     cursor: pointer;
     width: 100%;
     font-size: 16px;
+    margin-top: 5px;
+    margin-bottom:5px;
 }
 button:hover {
     background: rgb(122, 200, 187);
+}
+
+.session-button {
+    background-color: aliceblue;
+    color: rgb(142, 201, 191);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.session-button:hover {
+    background: #E0F0FF;
 }
 
 .hourglass {
@@ -68,6 +88,7 @@ button:hover {
 
 #status {
     margin-top: 10px;
+    margin-bottom: 10px;
     color: #555;
     /* font-style: italic; */
     text-align: center;
