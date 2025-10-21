@@ -11,34 +11,37 @@
 <body>
   <h1> ActivePathways Network Viewer </h1>
   <div class="container">
-    <div class="upload-card">
-      <h2>Upload Files</h2>
-      <form id="uploadForm">
-        <label>P-value file (TSV/CSV):
-          <input type="file" name="pvalue_file" required>
-        </label>
+    <div class = "left-column">
+      <div class="upload-card">
+        <h2>Upload Files</h2>
+        <form id="uploadForm">
+          <label>P-value file (TSV/CSV):
+            <input type="file" name="pvalue_file" required>
+          </label>
 
-        <label>Fold Change file (TSV/CSV) - optional:
-          <input type="file" name="fc_file">
-        </label>
+          <label>Fold Change file (TSV/CSV) - optional:
+            <input type="file" name="fc_file">
+          </label>
 
-        <label>GMT file:
-          <input type="file" name="gmt_file" required>
-        </label>
+          <label>GMT file:
+            <input type="file" name="gmt_file" required>
+          </label>
 
-        <label>Cutoff threshold (0–1):
-          <input type="number" name="threshold" id="threshold" min="0" max="1" step="0.001" value="0.375">
-        </label>
+          <label>Cutoff threshold (0–1):
+            <input type="number" name="threshold" id="threshold" min="0" max="1" step="0.001" value="0.375">
+          </label>
 
-        <label>
-          <input type="checkbox" id="pieToggle">
-          Pie Chart Mapping
-        </label>
+          <button type="submit">Run ActivePathways</button>
+          <div id="status"></div>
+        </form>
+      </div>
 
-        <button type="submit">Run ActivePathways</button>
-        <div id="status"></div>
-      </form>
+      <button class = "session-button" id = "saveSession"> Save Session </button>
+      <button class = "session-button" id = "loadSession"> Load Session </button>
+      <button class = "session-button" id = "newSession"> New Session </button>
+
     </div>
+
 
   <div class="cy-container">
     <div id="cy"></div>
