@@ -192,15 +192,15 @@ def run_activepathways():
             overlap = intersection / min_size
             combined_weight = 0.5 * jaccard + 0.5 * overlap  # weights adjustable later
 
-            if combined_weight >= threshold:
-                edges.append({
-                    "data": {
-                        "id": f"e{i}_{j}",
-                        "source": a,
-                        "target": b,
-                        "similarity_coefficient": combined_weight #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
-                    }
-                })
+            # always add edges, frontend handles threshold filtering
+            edges.append({
+                "data": {
+                    "id": f"e{i}_{j}",
+                    "source": a,
+                    "target": b,
+                    "similarity_coefficient": combined_weight #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
+                }
+            })
 
     elements = {"nodes": nodes, "edges": edges}
 
@@ -223,4 +223,3 @@ def run_activepathways():
 
 
 
-# DID NOT CONSIDER BROWN?FISCHER SITUATION IN SCRIPT - maybe allow for this customization later
