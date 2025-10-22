@@ -1,4 +1,6 @@
 const form = document.getElementById('uploadForm');
+const thresholdInput = document.getElementById('threshold');
+const bubble = document.getElementById('bubble');
 const saveSessionBtn = document.getElementById('saveSession');
 const loadSessionBtn = document.getElementById('loadSession');
 const newSessionBtn = document.getElementById('newSession');
@@ -8,6 +10,11 @@ const cyDiv = document.getElementById('cy');
 let cy = null;
 let showPie = false; // global toggle state
 let currentLayoutConfig = null; // store the current layout configuration
+let allEdges = []; // store all edges for threshold filtering
+
+setBubble(); //set the bubble to the initial value of the threshold input
+
+//LISTENERS 
 
 // zoom button
 document.getElementById("zoomIn").addEventListener("click", (e) => {
@@ -29,49 +36,6 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
         renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 }
     });
 });
-
-
-// applies style changes for various situations
-function updateNodeStyles() {
-    const style = cy.style();
-
-    if (showPie) {
-
-        // reset all nodes before applying pies
-        cy.batch(() => {
-            cy.nodes().forEach(node => {
-                const data = node.data();
-                const style = {
-                    'pie-size': '100%',
-                    'pie-start-angle': '270deg'
-                };
-
-                let i = 1;
-            
-                while (data[`pie-${i}-background-color`]) {
-                    style[`pie-${i}-background-color`] = data[`pie-${i}-background-color`];
-                    style[`pie-${i}-background-size`] = data[`pie-${i}-background-size`];
-                    i++;
-                }
-
-                // apply the computed style to the node
-                node.style(style);
-            });
-        });
-    }
-    
-    else {
-        cy.batch(() => {
-            cy.nodes().forEach(node => {
-                node.style({
-                    'pie-size': 0,
-                });
-            });
-        });
-    }
-
-    style.update();
-}
 
 // form submit handler
 form.addEventListener('submit', async (e) => {
@@ -104,7 +68,17 @@ form.addEventListener('submit', async (e) => {
 
         const data = await response.json();
         console.log("Received data:", data);
+        console.log("Data elements:", data.elements);
+        console.log("Data elements edges:", data.elements?.edges);
+        console.log("Data elements nodes:", data.elements?.nodes);
 
+        // Store all edges for threshold filtering
+        allEdges = data.elements.edges || [];
+        console.log('Stored all edges:', allEdges.length);
+        if (allEdges.length > 0) {
+            console.log('Sample edge:', allEdges[0]);
+        }
+        
         statusBox.textContent = "Graph loaded successfully! ✅";
         statusBox.className = "success";
         
@@ -127,8 +101,17 @@ form.addEventListener('submit', async (e) => {
         }
 
 
-        const thresholdInput = document.getElementById('threshold');
         const threshold = thresholdInput ? parseFloat(thresholdInput.value) || 0.375 : 0.375;
+
+        // Filter edges based on current threshold
+        const filteredEdges = allEdges.filter(edge => 
+            edge.data.similarity_coefficient >= threshold
+        );
+        
+        const filteredElements = {
+            nodes: data.elements.nodes || [],
+            edges: filteredEdges
+        };
 
         // store layout configuration
         currentLayoutConfig = { name: 'cose', padding: 20 };
@@ -136,7 +119,7 @@ form.addEventListener('submit', async (e) => {
         // create cytoscape graph
         cy = cytoscape({
             container: cyDiv,
-            elements: data.elements || [],
+            elements: filteredElements,
             style: [
                 {
                     selector: 'node',
@@ -202,8 +185,11 @@ form.addEventListener('submit', async (e) => {
     }
 });
 
-//save session listener
+//updates as threshold changes
+thresholdInput.addEventListener("input", handleThresholdChange);
 
+
+//save session listener
 saveSessionBtn.addEventListener('click', () => {
     if (!cy) {
         alert("There is no session to save yet!");
@@ -215,6 +201,8 @@ saveSessionBtn.addEventListener('click', () => {
         elements: cy.json().elements,
         style: cy.json().style,
         layout: currentLayoutConfig,
+        allEdges: allEdges, // Store all edges for threshold filtering
+        currentThreshold: parseFloat(thresholdInput.value)
     }
 
     const blob = new Blob([JSON.stringify(sessionData, null, 2)], { type: 'application/json' });
@@ -282,6 +270,106 @@ newSessionBtn.addEventListener('click', () => {
 
 //FUNCTIONS
 
+function setBubble() {
+  const value = parseFloat(thresholdInput.value);
+  bubble.textContent = value.toFixed(3);
+
+  const min = thresholdInput.min ? thresholdInput.min : 0;
+  const max = thresholdInput.max ? thresholdInput.max : 100;
+  const percent = ((value - min) / (max - min)) * 100;
+
+  // moves bubble along the slider track
+  bubble.style.left = `calc(${percent}%)`;
+}
+
+// function to filter edges based on current threshold
+function filterEdgesByThreshold(threshold) {
+    if (!cy || allEdges.length === 0) {
+        console.log('Cannot filter: cy =', !!cy, 'allEdges.length =', allEdges.length);
+        return;
+    }
+    
+    
+    // filters edges based on similarity coefficient
+    const filteredEdges = allEdges.filter(edge => 
+        edge.data.similarity_coefficient >= threshold
+    );
+    
+    
+    // Update Cytoscape with filtered edges
+    cy.batch(() => {
+        // remove all current edges
+        cy.edges().remove();
+        
+        // add filtered edges
+        cy.add(filteredEdges);
+    });
+    
+    // update edge styles to reflect new threshold
+    updateEdgeStyles(threshold);
+}
+
+// function to update edge styles based on threshold
+function updateEdgeStyles(threshold) {
+    if (!cy) return;
+    
+    cy.style().selector('edge').style({
+        'width': `mapData(similarity_coefficient, ${threshold}, 1, 1, 5)`,
+        'line-color': '#A6CEE3',
+        'curve-style': 'bezier'
+    }).update();
+}
+
+// enhanced threshold input handler
+function handleThresholdChange() {
+    setBubble();
+    const threshold = parseFloat(thresholdInput.value);
+    filterEdgesByThreshold(threshold);
+}
+
+
+// applies style changes for various situations
+function updateNodeStyles() {
+    const style = cy.style();
+
+    if (showPie) {
+
+        // reset all nodes before applying pies
+        cy.batch(() => {
+            cy.nodes().forEach(node => {
+                const data = node.data();
+                const style = {
+                    'pie-size': '100%',
+                    'pie-start-angle': '270deg'
+                };
+
+                let i = 1;
+            
+                while (data[`pie-${i}-background-color`]) {
+                    style[`pie-${i}-background-color`] = data[`pie-${i}-background-color`];
+                    style[`pie-${i}-background-size`] = data[`pie-${i}-background-size`];
+                    i++;
+                }
+
+                // apply the computed style to the node
+                node.style(style);
+            });
+        });
+    }
+    
+    else {
+        cy.batch(() => {
+            cy.nodes().forEach(node => {
+                node.style({
+                    'pie-size': 0,
+                });
+            });
+        });
+    }
+
+    style.update();
+}
+
 // helper function to handle file selection for loading session
 function selectSessionFile() {
     // create a file input element
@@ -345,6 +433,7 @@ function clearCurrentSession() {
     // reset state
     showPie = false;
     currentLayoutConfig = null;
+    allEdges = [];
     
     // clear status
     statusBox.textContent = "";
@@ -371,6 +460,15 @@ function restoreSession(sessionData) {
     try {
         // store the layout configuration
         currentLayoutConfig = sessionData.layout;
+        
+        // restore all edges and threshold if available
+        if (sessionData.allEdges) {
+            allEdges = sessionData.allEdges;
+        }
+        if (sessionData.currentThreshold) {
+            thresholdInput.value = sessionData.currentThreshold;
+            setBubble();
+        }
         
         // create Cytoscape graph with saved data
         cy = cytoscape({

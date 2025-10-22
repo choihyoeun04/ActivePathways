@@ -121,7 +121,7 @@ button:hover {
     gap: 6px;
 }
 .cy-controls button {
-    background: rgb(142, 201, 191);;
+    background: rgb(142, 201, 191);
     border: 1px solid #ccc;
     border-radius: 6px;
     padding: 6px 10px;
@@ -140,5 +140,49 @@ button:hover {
 #cy {
     width: 100%;
     height: 100%; /* now fills .cy-container */
-} 
+}
+
+.slider-container {
+    position: relative;
+    margin: 30px auto;
+    text-align: center;
+}
+
+.slider-title {
+    display: block;
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.bubble {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgb(142, 201, 191);
+    color: white;
+    padding: 3px 4.5px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+  accent-color: rgb(142, 201, 191);
+}
+
+input[type="range"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px aliceblue;
+}
+
+.slider-labels {
+    display: flex;
+    font-weight: bold;
+    justify-content: space-between;
+    font-size: 14px;
+}
 
