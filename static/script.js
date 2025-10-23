@@ -86,10 +86,10 @@ form.addEventListener('submit', async (e) => {
             const pieToggleContainer = document.createElement('label');
             pieToggleContainer.innerHTML = `<input type="checkbox" id="pieToggle"> Pie Chart Display`;
             
-            // Find the button element
+            // find the button element
             const runButton = form.querySelector('button[type="submit"]');
 
-            // Insert the toggle just *before* the Run button
+            // insert the toggle just *before* the Run button
             runButton.insertAdjacentElement('beforebegin', pieToggleContainer);
 
             // attach the event listener once it exists
@@ -201,7 +201,7 @@ saveSessionBtn.addEventListener('click', () => {
         elements: cy.json().elements,
         style: cy.json().style,
         layout: currentLayoutConfig,
-        allEdges: allEdges, // Store all edges for threshold filtering
+        allEdges: allEdges, // store all edges for threshold filtering
         currentThreshold: parseFloat(thresholdInput.value)
     }
 
