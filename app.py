@@ -164,6 +164,7 @@ def run_activepathways():
             nodes[term_id]["data"].update({
                 "id": term_id, 
                 "label": term_name, 
+                "displayed_label" : term_name,
                 "pval": float(adj_pval),
                 "log10_pval": -1*math.log10(float(adj_pval)), 
                 "gs_size": gs_sizes.get(term_id)})
