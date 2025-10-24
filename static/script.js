@@ -193,9 +193,7 @@ saveSessionBtn.addEventListener('click', () => {
         elements: cy.json().elements,
         style: cy.json().style,
         layout: currentLayoutConfig,
-        allEdges: allEdges, // store all edges for threshold filtering
-        currentThreshold: parseFloat(thresholdInput.value),
-        hideLabels: hideLabels // store hide labels state
+        allEdges: allEdges // store all edges for threshold filtering
     }
 
     const blob = new Blob([JSON.stringify(sessionData, null, 2)], { type: 'application/json' });
@@ -261,7 +259,7 @@ newSessionBtn.addEventListener('click', () => {
 });
 
 
-/ /FUNCTIONS
+//FUNCTIONS
 
 function setBubble() {
   const value = parseFloat(thresholdInput.value);
@@ -567,14 +565,7 @@ function restoreSession(sessionData) {
         if (sessionData.allEdges) {
             allEdges = sessionData.allEdges;
         }
-        if (sessionData.currentThreshold) {
-            thresholdInput.value = sessionData.currentThreshold;
-            setBubble();
-        }
-        if (sessionData.hideLabels !== undefined) {
-            hideLabels = sessionData.hideLabels;
-        }
-        
+       
         // create Cytoscape graph with saved data
         cy = cytoscape({
             container: cyDiv,
