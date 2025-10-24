@@ -72,7 +72,7 @@ form.addEventListener('submit', async (e) => {
         console.log("Data elements edges:", data.elements?.edges);
         console.log("Data elements nodes:", data.elements?.nodes);
 
-        // Store all edges for threshold filtering
+        // store all edges for threshold filtering
         allEdges = data.elements.edges || [];
         console.log('Stored all edges:', allEdges.length);
         if (allEdges.length > 0) {
@@ -89,7 +89,7 @@ form.addEventListener('submit', async (e) => {
 
         const threshold = thresholdInput ? parseFloat(thresholdInput.value) || 0.375 : 0.375;
 
-        // Filter edges based on current threshold
+        // filter edges based on current threshold
         const filteredEdges = allEdges.filter(edge => 
             edge.data.similarity_coefficient >= threshold
         );
@@ -205,7 +205,7 @@ saveSessionBtn.addEventListener('click', () => {
     const timestamp = now.toISOString().slice(0, 19).replace(/:/g, '-');
     const defaultFilename = `activePathways_session_${timestamp}.json`;
     
-    // simple approach: create download link and trigger it
+    // create download link and trigger it
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = defaultFilename;
@@ -289,7 +289,7 @@ function filterEdgesByThreshold(threshold) {
     );
     
     
-    // Update Cytoscape with filtered edges
+    // update Cytoscape with filtered edges
     cy.batch(() => {
         // remove all current edges
         cy.edges().remove();
@@ -325,12 +325,12 @@ function handleThresholdChange() {
 function updateNodeStyles() {
     const style = cy.style();
 
-    // Update all nodes with both pie chart and label visibility
+    // update all nodes with both pie chart and label visibility
     cy.batch(() => {
         cy.nodes().forEach(node => {
             const nodeStyle = {};
             
-            // Handle pie chart display
+            // handle pie chart display
             if (showPie) {
                 const data = node.data();
                 nodeStyle['pie-size'] = '100%';
@@ -346,7 +346,7 @@ function updateNodeStyles() {
                 nodeStyle['pie-size'] = 0;
             }
             
-            // Handle label visibility
+            // handle label visibility
             if (hideLabels) {
                 node.data('displayed_label', '');
                 nodeStyle['label'] = '';
@@ -587,7 +587,7 @@ function restoreSession(sessionData) {
         
         cy.resize();
         
-        // Add tap event handlers for debugging console logs
+        // add tap event handlers for debugging console logs
         cy.on('tap', 'edge', (e) => {
             const edge = e.target;
             console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
@@ -606,7 +606,7 @@ function restoreSession(sessionData) {
         createPieLegend();
         createHideLabelsToggle();
         
-        // Set the checkbox states based on saved session
+        // set the checkbox states based on saved session
         const pieToggle = document.getElementById('pieToggle');
         if (pieToggle) pieToggle.checked = showPie;
         
