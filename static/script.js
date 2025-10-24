@@ -13,9 +13,9 @@ let hideLabels = false; // global toggle state for hiding labels
 let currentLayoutConfig = null; // store the current layout configuration
 let allEdges = []; // store all edges for threshold filtering
 
-setBubble(); //set the bubble to the initial value of the threshold input
+setBubble(); // set the bubble to the initial value of the threshold input
 
-//LISTENERS 
+// LISTENERS 
 
 // zoom button
 document.getElementById("zoomIn").addEventListener("click", (e) => {
@@ -147,7 +147,7 @@ form.addEventListener('submit', async (e) => {
 
         cy.resize();
 
-        // Initialize displayed_label data for all nodes
+        // initialize displayed_label data for all nodes
         cy.nodes().forEach(node => {
             const originalLabel = node.data('label') || '';
             node.data('displayed_label', originalLabel);
@@ -177,18 +177,18 @@ form.addEventListener('submit', async (e) => {
     }
 });
 
-//updates as threshold changes
+// updates as threshold changes
 thresholdInput.addEventListener("input", handleThresholdChange);
 
 
-//save session listener
+// save session listener
 saveSessionBtn.addEventListener('click', () => {
     if (!cy) {
         alert("There is no session to save yet!");
         return;
     }
 
-    //collecting session data
+    // collecting session data
     const sessionData = {
         elements: cy.json().elements,
         style: cy.json().style,
@@ -220,7 +220,7 @@ saveSessionBtn.addEventListener('click', () => {
 
 });
 
-//load session listener 
+// load session listener 
 loadSessionBtn.addEventListener('click', () => {
     // check if there's unsaved data and show confirmation
     if (hasUnsavedData()) {
@@ -240,7 +240,7 @@ loadSessionBtn.addEventListener('click', () => {
     }
 });
 
-//new session listener 
+// new session listener 
 newSessionBtn.addEventListener('click', () => {
     // check if there's unsaved data and show confirmation
     if (hasUnsavedData()) {
@@ -261,7 +261,7 @@ newSessionBtn.addEventListener('click', () => {
 });
 
 
-//FUNCTIONS
+/ /FUNCTIONS
 
 function setBubble() {
   const value = parseFloat(thresholdInput.value);
