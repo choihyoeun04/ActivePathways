@@ -199,7 +199,7 @@ input[type="range"]:focus {
     display: flex;
     font-weight: bold;
     justify-content: space-between;
-    font-size: 14px;
+    font-size: 12px;
 }
 
 .hide-labels-container {
