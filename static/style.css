@@ -160,7 +160,7 @@ button:hover {
 
 .slider-container {
     position: relative;
-    margin: 30px auto;
+    margin: 12px auto;
     text-align: center;
 }
 
@@ -177,11 +177,13 @@ button:hover {
     left: 50%;
     transform: translateX(-50%);
     background: rgb(142, 201, 191);
+    opacity: 1;
     color: white;
     padding: 3px 4.5px;
     border-radius: 6px;
     font-size: 12px;
     white-space: nowrap;
+    display: none;
 }
 
 input[type="range"] {

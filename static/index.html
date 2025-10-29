@@ -27,14 +27,25 @@
             <input type="file" name="gmt_file" required>
           </label>
           
-          <label class="slider-title">Cutoff threshold</label>
+          <label class="slider-title">Node Cutoff (P-value):</label>
 
           <div class="slider-container">
-            <div class="bubble" id="bubble">0.375</div>
-            <input type="range" name="threshold" id="threshold" min="0" max="1" step="0.001" value="0.375"/>
+            <div class="bubble" id="node_bubble">1.0</div>
+            <input type="range" name="node_threshold" id="node_threshold" min="0" max="1" step="0.01" value="1.0"/>
             <div class="slider-labels">
-              <span>0<br>(denser)</span>
-              <span>1<br>(sparser) </span>
+              <span>0<br>sparser</span>
+              <span>1<br>denser </span>
+            </div>
+          </div>
+
+          <label class="slider-title">Edge Cutoff (Similarity):</label>
+
+          <div class="slider-container">
+            <div class="bubble" id="edge_bubble">0.375</div>
+            <input type="range" name="edge_threshold" id="edge_threshold" min="0" max="1" step="0.001" value="0.375"/>
+            <div class="slider-labels">
+              <span>0<br>denser</span>
+              <span>1<br>sparser </span>
             </div>
           </div>
 
