@@ -1,0 +1,410 @@
+//FUNCTIONS
+
+//function to load successful session text
+function loadSuccessText() {
+    statusBox.textContent = "Graph loaded successfully! ";
+    statusBox.className = "success";
+
+    setTimeout(() => { statusBox.textContent = ""; }, 1000);
+}
+
+// function to reset file input fields
+function resetFileInputs() {
+  const fileInputs = document.querySelectorAll('input[type="file"]');
+  fileInputs.forEach(input => {
+    input.value = '';
+  });
+}
+
+// function to set up slider and bubble interactions
+function setupSlider(sliderId, bubbleId) {
+    const slider = document.getElementById(sliderId);
+    const bubble = document.getElementById(bubbleId);
+
+    slider.addEventListener('input', () => setBubblePosition(slider, bubble));
+
+    // show bubble on click (mousedown/touchstart)
+    slider.addEventListener('mousedown', () => {
+    bubble.style.display = 'block';
+    });
+    slider.addEventListener('touchstart', () => {
+    bubble.style.display = 'block';
+    });
+
+    // hide bubble when mouse is released or user clicks off
+    document.addEventListener('mouseup', () => {
+    bubble.style.display = 'none';
+    });
+    document.addEventListener('touchend', () => {
+    bubble.style.display = 'none';
+    });
+
+    // show bubble on keydown
+    slider.addEventListener('keydown', () => {
+    bubble.style.display = 'block';
+    });
+
+    // hide bubble on keyup
+    document.addEventListener('keyup', () => {
+    bubble.style.display = 'none';
+    });
+
+    // initialize bubble position
+    setBubblePosition(slider, bubble);
+}
+
+//function to set bubble position and value
+function setBubblePosition(slider, bubble) {
+    const val = parseFloat(slider.value);
+    bubble.textContent = val.toFixed(3);
+
+    const min = parseFloat(slider.min);
+    const max = parseFloat(slider.max);
+    const percent = ((val - min) / (max - min)) * 100;
+    bubble.style.left = `calc(${percent}% + (${8 - percent * 0.15}px))`;
+}
+
+
+// function to filter edges based on current threshold
+function filterEdgesByThreshold(threshold) {
+    if (!cy || allEdges.length === 0) {
+        console.log('Cannot filter: cy =', !!cy, 'allEdges.length =', allEdges.length);
+        return;
+    }
+    
+    
+    // filters edges based on similarity coefficient
+    const filteredEdges = allEdges.filter(edge => 
+        edge.data.similarity_coefficient >= threshold
+    );
+    
+    
+    // update Cytoscape with filtered edges
+    cy.batch(() => {
+        // remove all current edges
+        cy.edges().remove();
+        
+        // add filtered edges
+        cy.add(filteredEdges);
+    });
+    
+    // update edge styles to reflect new threshold
+    updateEdgeStyles(threshold);
+}
+
+// function to update edge styles based on threshold
+function updateEdgeStyles(threshold) {
+    if (!cy) return;
+    
+    cy.style().selector('edge').style({
+        'width': `mapData(similarity_coefficient, ${threshold}, 1, 1, 5)`,
+        'line-color': '#A6CEE3',
+        'curve-style': 'bezier'
+    }).update();
+}
+
+// enhanced threshold input handler
+function handleThresholdChange() {
+    setBubble();
+    const threshold = parseFloat(edgeThresholdInput.value);
+    filterEdgesByThreshold(threshold);
+}
+
+
+// applies style changes for various situations
+function updateNodeStyles() {
+    const style = cy.style();
+
+    // update all nodes with both pie chart and label visibility
+    cy.batch(() => {
+        cy.nodes().forEach(node => {
+            const nodeStyle = {};
+            
+            // handle pie chart display
+            if (showPie) {
+                const data = node.data();
+                nodeStyle['pie-size'] = '100%';
+                nodeStyle['pie-start-angle'] = '270deg';
+
+                let i = 1;
+                while (data[`pie-${i}-background-color`]) {
+                    nodeStyle[`pie-${i}-background-color`] = data[`pie-${i}-background-color`];
+                    nodeStyle[`pie-${i}-background-size`] = data[`pie-${i}-background-size`];
+                    i++;
+                }
+            } else {
+                nodeStyle['pie-size'] = 0;
+            }
+            
+            // handle label visibility
+            if (hideLabels) {
+                node.data('displayed_label', '');
+                nodeStyle['label'] = '';
+            } else {
+                const originalLabel = node.data('label') || '';
+                node.data('displayed_label', originalLabel);
+                nodeStyle['label'] = originalLabel;
+            }
+
+            // apply the computed style to the node
+            node.style(nodeStyle);
+        });
+    });
+
+    style.update();
+}
+
+// function to update pie chart legend
+function updatePieLegend() {
+    const pieLegend = document.getElementById('pieLegend');
+    if (!pieLegend || !cy) return;
+    
+    if (showPie) {
+        // get legend data from the first node's subgroupData
+        const firstNode = cy.nodes().first();
+        if (!firstNode) return;
+        
+        const subgroupData = firstNode.data('subgroupData');
+        if (!subgroupData) return;
+        
+        // build legend HTML from subgroupData
+        let legendHTML = '';
+        
+        // parse the instruct field to get attributes and colors
+        const instruct = subgroupData.instruct;
+        if (instruct) {
+            // extract attribute list and color list from instruct string
+            const attributeMatch = instruct.match(/attributelist="([^"]+)"/);
+            const colorMatch = instruct.match(/colorlist="([^"]+)"/);
+            
+            if (attributeMatch && colorMatch) {
+                const attributes = attributeMatch[1].split(',');
+                const colors = colorMatch[1].split(',');
+                
+                // create legend items
+                attributes.forEach((attribute, index) => {
+                    if (colors[index]) {
+                        legendHTML += `
+                            <div class="pie-legend-item">
+                                <div class="pie-legend-color" style="background-color: ${colors[index]}"></div>
+                                <div class="pie-legend-label">${attribute}</div>
+                            </div>
+                        `;
+                    }
+                });
+            }
+        }
+        
+        pieLegend.innerHTML = legendHTML;
+        pieLegend.style.display = 'block';
+    } else {
+        pieLegend.style.display = 'none';
+    }
+}
+
+// helper function to create pie toggle
+function createPieToggle() {
+    if (!document.getElementById('pieToggle')) {
+        const pieToggleContainer = document.createElement('label');
+        pieToggleContainer.innerHTML = `<input type="checkbox" id="pieToggle"> Pie Chart Display`;
+        
+        const runButton = form.querySelector('button[type="submit"]');
+        runButton.insertAdjacentElement('beforebegin', pieToggleContainer);
+
+        document.getElementById('pieToggle').addEventListener('change', (e) => {
+            if (!cy) return;
+            showPie = e.target.checked;
+            updateNodeStyles();
+            updatePieLegend();
+        });
+    }
+}
+
+// helper function to create hide labels toggle
+function createHideLabelsToggle() {
+    if (!document.getElementById('hideLabelsToggle')) {
+        const hideLabelsContainer = document.createElement('div');
+        hideLabelsContainer.className = 'hide-labels-container';
+        hideLabelsContainer.innerHTML = `<label><input type="checkbox" id="hideLabelsToggle"> Hide Labels`;
+        
+        const rightColumn = document.querySelector('.right-column');
+        rightColumn.append(hideLabelsContainer);
+
+        document.getElementById('hideLabelsToggle').addEventListener('change', (e) => {
+            if (!cy) return;
+            hideLabels = e.target.checked;
+            updateNodeStyles();
+        });
+    }
+}
+
+// helper function to create pie legend
+function createPieLegend() {
+    if (!document.getElementById('pieLegend')) {
+        const pieLegend = document.createElement('div');
+        pieLegend.id = 'pieLegend';
+        pieLegend.className = 'pie-legend';
+        pieLegend.innerHTML = '';
+        
+        const cyContainer = document.querySelector('.cy-container');
+        cyContainer.appendChild(pieLegend);
+    }
+}
+
+// helper function to remove all toggles and legends
+function removeAllTogglesAndLegends() {
+    const existingToggle = document.getElementById('pieToggle');
+    if (existingToggle) existingToggle.parentElement.remove();
+    
+    const existingPieLegend = document.getElementById('pieLegend');
+    if (existingPieLegend) existingPieLegend.remove();
+    
+    const existingHideLabelsToggle = document.getElementById('hideLabelsToggle');
+    if (existingHideLabelsToggle) existingHideLabelsToggle.closest('.hide-labels-container').remove();
+}
+
+// helper function to handle file selection for loading session
+function selectSessionFile() {
+    // create a file input element
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.json';
+    fileInput.style.display = 'none';
+    
+    fileInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const sessionData = JSON.parse(e.target.result);
+                
+                // clear current graph if exists
+                if (cy) {
+                    cy.destroy();
+                    cy = null;
+                }
+                cyDiv.innerHTML = "";
+                
+                // update status
+                statusBox.textContent = "Loading saved session... ⏳";
+                statusBox.className = "";
+                
+                // restore the session
+                restoreSession(sessionData);
+                
+            } catch (error) {
+                console.error('Error parsing session file:', error);
+                statusBox.textContent = `Error loading session: ${error.message} `;
+                statusBox.className = "error";
+            }
+        };
+        
+        reader.readAsText(file);
+    });
+    
+    // trigger file selection
+    document.body.appendChild(fileInput);
+    fileInput.click();
+    document.body.removeChild(fileInput);
+}
+
+// helper function to clear current session
+function clearCurrentSession() {
+    // clear current graph
+    if (cy) {
+        cy.destroy();
+        cy = null;
+    }
+    cyDiv.innerHTML = "";
+    
+    removeAllTogglesAndLegends();
+    
+    // reset state
+    showPie = false;
+    hideLabels = false;
+    currentLayoutConfig = null;
+    allEdges = [];
+    
+    // clear status
+    statusBox.textContent = "";
+    statusBox.className = "";
+}
+
+
+
+// helper function to check if there's unsaved data
+function hasUnsavedData() {
+    return cy && cy.nodes().length > 0;
+}
+
+// helper function to show confirmation dialog
+function confirmAction(message, onConfirm) {
+    const confirmed = confirm(message);
+    if (confirmed) {
+        onConfirm();
+    }
+}
+
+// function to restore a saved session
+function restoreSession(sessionData) {
+    try {
+        // store the layout configuration
+        currentLayoutConfig = sessionData.layout;
+        
+        // restore all edges and threshold if available
+        if (sessionData.allEdges) {
+            allEdges = sessionData.allEdges;
+        }
+       
+        // create Cytoscape graph with saved data
+        cy = cytoscape({
+            container: cyDiv,
+            elements: sessionData.elements,
+            style: sessionData.style,
+            layout: sessionData.layout,
+            minZoom: 0.1,
+            maxZoom: 5
+        });
+        
+        cy.resize();
+        
+        // add tap event handlers for debugging console logs
+        cy.on('tap', 'edge', (e) => {
+            const edge = e.target;
+            console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
+            console.log('cutoff threshold:', parseFloat(edgeThresholdInput.value));
+        });
+
+        cy.on('tap', 'node', (e) => {
+            const node = e.target;
+            console.log('subgroupData:', node.data('subgroupData'));
+            console.log('-log10(pvalue)_max:', node.data('log10_pval'));
+            console.log('gs_size:', node.data('gs_size'));
+        });
+        
+        // recreate all toggles and legends
+        createPieToggle();
+        createPieLegend();
+        createHideLabelsToggle();
+        
+        // set the checkbox states based on saved session
+        const pieToggle = document.getElementById('pieToggle');
+        if (pieToggle) pieToggle.checked = showPie;
+        
+        const hideLabelsCheckbox = document.getElementById('hideLabelsToggle');
+        if (hideLabelsCheckbox) hideLabelsCheckbox.checked = hideLabels;
+        
+        // apply current pie chart state
+        updateNodeStyles();
+        
+        loadSuccessText();
+
+
+    } catch (error) {
+        console.error('Error restoring session:', error);
+        statusBox.textContent = `Error restoring session: ${error.message}`;
+        statusBox.className = "error";
+    }
+}
