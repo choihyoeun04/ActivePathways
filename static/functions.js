@@ -1,5 +1,6 @@
 //FUNCTIONS
 
+
 //function to load successful session text
 function loadSuccessText() {
     statusBox.textContent = "Graph loaded successfully! ";
@@ -16,37 +17,48 @@ function resetFileInputs() {
   });
 }
 
+// function blocks slider interaction if no graph is loaded
+function blockSlider(e) {
+    if (!cy) {
+        e.preventDefault(); // This stops the slider thumb from moving
+        alert(`Please load a graph before adjusting the filtering.`);
+        return true; // blocked
+    }
+    return false; // not blocked
+}
+
 // function to set up slider and bubble interactions
 function setupSlider(sliderId, bubbleId) {
     const slider = document.getElementById(sliderId);
     const bubble = document.getElementById(bubbleId);
 
-    slider.addEventListener('input', () => setBubblePosition(slider, bubble));
-
     // show bubble on click (mousedown/touchstart)
-    slider.addEventListener('mousedown', () => {
-    bubble.style.display = 'block';
+    slider.addEventListener('mousedown', (e) => {
+        if (blockSlider(e)) return;
+        bubble.style.display = 'block';
     });
-    slider.addEventListener('touchstart', () => {
-    bubble.style.display = 'block';
+    slider.addEventListener('touchstart', (e) => {
+        if (blockSlider(e)) return;
+        bubble.style.display = 'block';
     });
 
     // hide bubble when mouse is released or user clicks off
     document.addEventListener('mouseup', () => {
-    bubble.style.display = 'none';
+        bubble.style.display = 'none';
     });
     document.addEventListener('touchend', () => {
-    bubble.style.display = 'none';
+        bubble.style.display = 'none';
     });
 
     // show bubble on keydown
-    slider.addEventListener('keydown', () => {
-    bubble.style.display = 'block';
+    slider.addEventListener('keydown', (e) => {
+        if (blockSlider(e)) return;
+        bubble.style.display = 'block';
     });
 
     // hide bubble on keyup
     document.addEventListener('keyup', () => {
-    bubble.style.display = 'none';
+        bubble.style.display = 'none';
     });
 
     // initialize bubble position
