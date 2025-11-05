@@ -20,7 +20,7 @@ function resetFileInputs() {
 // function blocks slider interaction if no graph is loaded
 function blockSlider(e) {
     if (!cy) {
-        e.preventDefault(); // This stops the slider thumb from moving
+        e.preventDefault(); // stops the slider from moving at all
         alert(`Please load a graph before adjusting the filtering.`);
         return true; // blocked
     }
@@ -32,28 +32,28 @@ function setupSlider(sliderId, bubbleId) {
     const slider = document.getElementById(sliderId);
     const bubble = document.getElementById(bubbleId);
 
-    // show bubble on click (mousedown/touchstart)
+    // show bubble on mousedown
     slider.addEventListener('mousedown', (e) => {
         if (blockSlider(e)) return;
         bubble.style.display = 'block';
     });
+    // show bubble on touchstart
     slider.addEventListener('touchstart', (e) => {
         if (blockSlider(e)) return;
         bubble.style.display = 'block';
     });
+    // show bubble on keydown
+    slider.addEventListener('keydown', (e) => {
+        if (blockSlider(e)) return;
+        bubble.style.display = 'block';
+    });
 
-    // hide bubble when mouse is released or user clicks off
+    // hide bubble when mouse is released
     document.addEventListener('mouseup', () => {
         bubble.style.display = 'none';
     });
     document.addEventListener('touchend', () => {
         bubble.style.display = 'none';
-    });
-
-    // show bubble on keydown
-    slider.addEventListener('keydown', (e) => {
-        if (blockSlider(e)) return;
-        bubble.style.display = 'block';
     });
 
     // hide bubble on keyup
@@ -77,19 +77,83 @@ function setBubblePosition(slider, bubble) {
 }
 
 
-// function to filter edges based on current threshold
-function filterEdgesByThreshold(threshold) {
-    if (!cy || allEdges.length === 0) {
-        console.log('Cannot filter: cy =', !!cy, 'allEdges.length =', allEdges.length);
+// function to filter nodes based on p-value threshold (remove/add approach)
+function filterNodesByThreshold(threshold) {
+    if (!cy || allNodes.length == 0) {
+        console.log('Cannot filter nodes: cy =', !!cy, 'allNodes =', allNodes);
         return;
     }
     
+    // get current edge threshold
+    const edgeThreshold = parseFloat(edgeThresholdInput.value) || 0.375;
     
-    // filters edges based on similarity coefficient
-    const filteredEdges = allEdges.filter(edge => 
-        edge.data.similarity_coefficient >= threshold
+    // filter nodes based on p-value threshold
+    const filteredNodes = allNodes.filter(node => 
+        node.data.pval <= threshold
     );
     
+    // get set of node IDs that should be visible
+    const visibleNodeIds = new Set(filteredNodes.map(n => n.data.id));
+    
+    // filter edges: must meet edge threshold AND both nodes must be visible
+    const filteredEdges = allEdges.filter(edge => {
+        const meetsEdgeThreshold = edge.data.similarity_coefficient >= edgeThreshold;
+        const sourceExists = visibleNodeIds.has(edge.data.source);
+        const targetExists = visibleNodeIds.has(edge.data.target);
+        return meetsEdgeThreshold && sourceExists && targetExists;
+    });
+    
+    // update Cytoscape with filtered nodes and edges
+    cy.batch(() => {
+        // remove all current elements 
+        cy.elements().remove();
+        
+        // add filtered nodes
+        cy.add(filteredNodes);
+        
+        // add filtered edges
+        cy.add(filteredEdges);
+    });
+    
+    // update edge styles
+    updateEdgeStyles(edgeThreshold);
+    
+    // run layout to position nodes properly (no animation)
+    const layoutConfig = { 
+        ...(currentLayoutConfig || { name: 'cose', padding: 20 }),
+        animate: false  // disable animation to prevent glitches
+    };
+    const layout = cy.layout(layoutConfig);
+    
+    layout.run();
+    cy.fit();
+
+}
+
+// function to filter edges based on current threshold (remove/add approach)
+function filterEdgesByThreshold(threshold) {
+    if (!cy || allEdges.length == 0) {
+        console.log('Cannot filter edges: cy =', !!cy, 'allEdges.length =', allEdges.length);
+        return;
+    }
+    
+    // get current node threshold
+    const nodeThreshold = parseFloat(nodeThresholdInput.value) || 1.0;
+    
+    // get currently visible nodes (those that meet node threshold)
+    const visibleNodeIds = new Set(
+        cy.nodes()
+            .filter(node => node.data('pval') <= nodeThreshold)
+            .map(node => node.id())
+    );
+    
+    // filter edges: must meet edge threshold AND both nodes must be visible
+    const filteredEdges = allEdges.filter(edge => {
+        const meetsEdgeThreshold = edge.data.similarity_coefficient >= threshold;
+        const sourceExists = visibleNodeIds.has(edge.data.source);
+        const targetExists = visibleNodeIds.has(edge.data.target);
+        return meetsEdgeThreshold && sourceExists && targetExists;
+    });
     
     // update Cytoscape with filtered edges
     cy.batch(() => {
@@ -102,6 +166,15 @@ function filterEdgesByThreshold(threshold) {
     
     // update edge styles to reflect new threshold
     updateEdgeStyles(threshold);
+    
+    // run layout to reposition nodes (edges affect node positions, no animation)
+    const layoutConfig = { 
+        ...(currentLayoutConfig || { name: 'cose', padding: 20 }),
+        animate: false  // disable animation to prevent glitches
+    };
+    const layout = cy.layout(layoutConfig);
+    
+    layout.run();
 }
 
 // function to update edge styles based on threshold
@@ -115,15 +188,8 @@ function updateEdgeStyles(threshold) {
     }).update();
 }
 
-// enhanced threshold input handler
-function handleThresholdChange() {
-    setBubble();
-    const threshold = parseFloat(edgeThresholdInput.value);
-    filterEdgesByThreshold(threshold);
-}
 
-
-// applies style changes for various situations
+// function to update node styles based on pie chart and label visibility
 function updateNodeStyles() {
     const style = cy.style();
 
@@ -338,6 +404,7 @@ function clearCurrentSession() {
     hideLabels = false;
     currentLayoutConfig = null;
     allEdges = [];
+    allNodes = [];
     
     // clear status
     statusBox.textContent = "";
@@ -365,15 +432,43 @@ function restoreSession(sessionData) {
         // store the layout configuration
         currentLayoutConfig = sessionData.layout;
         
-        // restore all edges and threshold if available
+        // restore all edges and nodes for threshold filtering
         if (sessionData.allEdges) {
             allEdges = sessionData.allEdges;
+        } else {
+            // extract from saved elements if not saved in allEdges
+            allEdges = sessionData.elements.edges || [];
+        }
+        
+        if (sessionData.allNodes) {
+            allNodes = sessionData.allNodes;
+        } else {
+            // extract from saved elements if not saved in allNodes
+            allNodes = sessionData.elements.nodes || [];
         }
        
-        // create Cytoscape graph with saved data
+        // apply current thresholds to the saved data
+        const nodeThreshold = parseFloat(nodeThresholdInput.value) || 1.0;
+        
+        // filter nodes and edges based on current thresholds
+        const filteredNodes = allNodes.filter(node => node.data.pval <= nodeThreshold);
+        const visibleNodeIds = new Set(filteredNodes.map(n => n.data.id));
+        
+        const edgeThreshold = parseFloat(edgeThresholdInput.value) || 0.375;
+        const filteredEdges = allEdges.filter(edge => {
+            const meetsEdgeThreshold = edge.data.similarity_coefficient >= edgeThreshold;
+            const sourceExists = visibleNodeIds.has(edge.data.source);
+            const targetExists = visibleNodeIds.has(edge.data.target);
+            return meetsEdgeThreshold && sourceExists && targetExists;
+        });
+        
+        // create Cytoscape graph with filtered data
         cy = cytoscape({
             container: cyDiv,
-            elements: sessionData.elements,
+            elements: {
+                nodes: filteredNodes,
+                edges: filteredEdges
+            },
             style: sessionData.style,
             layout: sessionData.layout,
             minZoom: 0.1,
@@ -381,6 +476,17 @@ function restoreSession(sessionData) {
         });
         
         cy.resize();
+        
+        // run layout and reveal after it completes 
+        const layout = cy.layout({ ...(sessionData.layout || { name: 'cose', padding: 20 }), animate: false });
+
+        layout.run();
+        
+        // initialize displayed_label data for all nodes
+        cy.nodes().forEach(node => {
+            const originalLabel = node.data('label') || '';
+            node.data('displayed_label', originalLabel);
+        });
         
         // add tap event handlers for debugging console logs
         cy.on('tap', 'edge', (e) => {
@@ -400,13 +506,6 @@ function restoreSession(sessionData) {
         createPieToggle();
         createPieLegend();
         createHideLabelsToggle();
-        
-        // set the checkbox states based on saved session
-        const pieToggle = document.getElementById('pieToggle');
-        if (pieToggle) pieToggle.checked = showPie;
-        
-        const hideLabelsCheckbox = document.getElementById('hideLabelsToggle');
-        if (hideLabelsCheckbox) hideLabelsCheckbox.checked = hideLabels;
         
         // apply current pie chart state
         updateNodeStyles();
