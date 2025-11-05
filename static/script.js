@@ -15,10 +15,15 @@ let hideLabels = false; // global toggle state for hiding labels
 let currentLayoutConfig = null; // store the current layout configuration
 let allEdges = []; // store all edges for threshold filtering
 let allNodes = []; // store all nodes for threshold filtering
+let edgeThresholdTimeout = null; // debounce timer for edge threshold
+let nodeThresholdTimeout = null; // debounce timer for node threshold
 
 //set the bubble to the initial value and set up slider handlers
 setupSlider('edge_threshold', 'edge_bubble');
 setupSlider('node_threshold', 'node_bubble');
+
+// initially disable sliders since no graph is loaded yet
+updateSliderState();
 
 
 // LISTENERS 
@@ -53,10 +58,23 @@ form.addEventListener('submit', async (e) => {
 
     removeAllTogglesAndLegends();
 
+    // clear any pending threshold updates
+    if (edgeThresholdTimeout) {
+        clearTimeout(edgeThresholdTimeout);
+        edgeThresholdTimeout = null;
+    }
+    if (nodeThresholdTimeout) {
+        clearTimeout(nodeThresholdTimeout);
+        nodeThresholdTimeout = null;
+    }
+
     if (cy) {
         cy.destroy();
         cy = null;
     }
+    
+    // disable sliders while loading
+    updateSliderState();
 
     const formData = new FormData(form);
     console.log("Submitting form data:", formData);
@@ -78,12 +96,11 @@ form.addEventListener('submit', async (e) => {
         console.log("Data elements edges:", data.elements?.edges);
         console.log("Data elements nodes:", data.elements?.nodes);
 
-        // store all edges for threshold filtering
+        // store all edges and nodes for threshold filtering
         allEdges = data.elements.edges || [];
+        allNodes = data.elements.nodes || [];
         console.log('Stored all edges:', allEdges.length);
-        if (allEdges.length > 0) {
-            console.log('Sample edge:', allEdges[0]);
-        }
+        console.log('Stored all nodes:', allNodes.length);
 
         loadSuccessText();
         
@@ -91,26 +108,30 @@ form.addEventListener('submit', async (e) => {
         createPieLegend();
         createHideLabelsToggle();
 
+        const edgeThreshold = edgeThresholdInput ? parseFloat(edgeThresholdInput.value) || 0.375 : 0.375;
+        const nodeThreshold = nodeThresholdInput ? parseFloat(nodeThresholdInput.value) || 1.0 : 1.0;
 
-        const threshold = edgeThresholdInput ? parseFloat(edgeThresholdInput.value) || 0.375 : 0.375;
-
-        // filter edges based on current threshold
-        const filteredEdges = allEdges.filter(edge => 
-            edge.data.similarity_coefficient >= threshold
-        );
+        // filter nodes and edges based on initial thresholds
+        const filteredNodes = allNodes.filter(node => node.data.pval <= nodeThreshold);
+        const visibleNodeIds = new Set(filteredNodes.map(n => n.data.id));
         
-        const filteredElements = {
-            nodes: data.elements.nodes || [],
-            edges: filteredEdges
-        };
+        const filteredEdges = allEdges.filter(edge => {
+            const meetsEdgeThreshold = edge.data.similarity_coefficient >= edgeThreshold;
+            const sourceExists = visibleNodeIds.has(edge.data.source);
+            const targetExists = visibleNodeIds.has(edge.data.target);
+            return meetsEdgeThreshold && sourceExists && targetExists;
+        });
 
-        // store layout configuration
-        currentLayoutConfig = { name: 'cose', padding: 20 };
+        // store layout configuration (no animation to prevent glitches)
+        currentLayoutConfig = { name: 'cose', padding: 20, animate: false };
 
-        // create cytoscape graph
+        // create cytoscape graph with filtered elements
         cy = cytoscape({
             container: cyDiv,
-            elements: filteredElements,
+            elements: {
+                nodes: filteredNodes,
+                edges: filteredEdges
+            },
             style: [
                 {
                     selector: 'node',
@@ -132,7 +153,7 @@ form.addEventListener('submit', async (e) => {
                 {
                     selector: 'edge',
                     style: {
-                        'width': `mapData(similarity_coefficient, ${threshold}, 1, 1, 5)`,
+                        'width': `mapData(similarity_coefficient, ${edgeThreshold}, 1, 1, 5)`,
                         'line-color': '#A6CEE3',
                         'curve-style': 'bezier'
                     }
@@ -145,12 +166,28 @@ form.addEventListener('submit', async (e) => {
                     }
                 }
             ],
-            layout: { name: 'cose', padding: 20 },
+            layout: currentLayoutConfig,
             minZoom: 0.1,
             maxZoom: 5
         });
 
         cy.resize();
+        
+        // enable sliders now that graph is created (cy exists and has nodes)
+        updateSliderState();
+        
+        // hide elements during initial layout to prevent visual glitches
+        cy.nodes().style('opacity', 0);
+        cy.edges().style('opacity', 0);
+        
+        // run layout explicitly and reveal after it completes (avoid missing event when animate=false)
+        const layout = cy.layout({ ...(currentLayoutConfig || { name: 'cose', padding: 20 }), animate: false });
+        layout.one('layoutstop', () => {
+            cy.nodes().style('opacity', 1);
+            cy.edges().style('opacity', 1);
+            cy.fit();
+        });
+        layout.run();
 
         // initialize displayed_label data for all nodes
         cy.nodes().forEach(node => {
@@ -162,7 +199,7 @@ form.addEventListener('submit', async (e) => {
         cy.on('tap', 'edge', (e) => {
             const edge = e.target;
             console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
-            console.log('cutoff threshold:', threshold);
+            console.log('cutoff threshold:', edgeThreshold);
         });
 
         cy.on('tap', 'node', (e) => {
@@ -183,13 +220,48 @@ form.addEventListener('submit', async (e) => {
     resetFileInputs();
 });
 
-// updates as threshold changes
-edgeThresholdInput.addEventListener("input", handleThresholdChange);
+// updates as edge threshold changes
+edgeThresholdInput.addEventListener("input", () => {
+
+    // update bubble position immediately for smooth slider experience
+    setBubblePosition(edgeThresholdInput, edgeBubble);
+    
+    // clear previous timeout
+    if (edgeThresholdTimeout) {
+        clearTimeout(edgeThresholdTimeout);
+    }
+    
+    // debounce the filtering to only run after user stops sliding (300ms delay)
+    edgeThresholdTimeout = setTimeout(() => {
+        const threshold = parseFloat(edgeThresholdInput.value);
+        filterEdgesByThreshold(threshold);
+        edgeThresholdTimeout = null;
+    }, 300);
+});
+
+// updates as node threshold changes
+nodeThresholdInput.addEventListener("input", () => {
+    
+    // update bubble position immediately for smooth slider experience
+    setBubblePosition(nodeThresholdInput, nodeBubble);
+    
+    // clear previous timeout
+    if (nodeThresholdTimeout) {
+        clearTimeout(nodeThresholdTimeout);
+    }
+    
+    // debounce the filtering to only run after user stops sliding (300ms delay)
+    nodeThresholdTimeout = setTimeout(() => {
+        const threshold = parseFloat(nodeThresholdInput.value);
+        filterNodesByThreshold(threshold);
+        nodeThresholdTimeout = null;
+    }, 300);
+});
 
 
 // save session listener
 saveSessionBtn.addEventListener('click', () => {
-    if (!cy) {
+    if (!cy || cy.nodes().length === 0) {
         alert("There is no session to save yet!");
         return;
     }
@@ -199,7 +271,8 @@ saveSessionBtn.addEventListener('click', () => {
         elements: cy.json().elements,
         style: cy.json().style,
         layout: currentLayoutConfig,
-        allEdges: allEdges // store all edges for threshold filtering
+        allEdges: allEdges, // store all edges for threshold filtering
+        allNodes: allNodes // store all nodes for threshold filtering
     }
 
     const blob = new Blob([JSON.stringify(sessionData, null, 2)], { type: 'application/json' });
