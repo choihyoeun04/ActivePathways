@@ -17,16 +17,6 @@ function resetFileInputs() {
   });
 }
 
-// function blocks slider interaction if no graph is loaded
-function blockSlider(e) {
-    if (!cy) {
-        e.preventDefault(); // stops the slider from moving at all
-        alert(`Please load a graph before adjusting the filtering.`);
-        return true; // blocked
-    }
-    return false; // not blocked
-}
-
 // function to set up slider and bubble interactions
 function setupSlider(sliderId, bubbleId) {
     const slider = document.getElementById(sliderId);
@@ -34,17 +24,14 @@ function setupSlider(sliderId, bubbleId) {
 
     // show bubble on mousedown
     slider.addEventListener('mousedown', (e) => {
-        if (blockSlider(e)) return;
         bubble.style.display = 'block';
     });
     // show bubble on touchstart
     slider.addEventListener('touchstart', (e) => {
-        if (blockSlider(e)) return;
         bubble.style.display = 'block';
     });
     // show bubble on keydown
     slider.addEventListener('keydown', (e) => {
-        if (blockSlider(e)) return;
         bubble.style.display = 'block';
     });
 
@@ -388,6 +375,17 @@ function selectSessionFile() {
     document.body.removeChild(fileInput);
 }
 
+// helper function to enable/disable sliders based on graph state
+function updateSliderState() {
+    const hasGraph = cy && cy.nodes().length > 0;
+    if (edgeThresholdInput) {
+        edgeThresholdInput.disabled = !hasGraph;
+    }
+    if (nodeThresholdInput) {
+        nodeThresholdInput.disabled = !hasGraph;
+    }
+}
+
 // helper function to clear current session
 function clearCurrentSession() {
     // clear current graph
@@ -405,6 +403,9 @@ function clearCurrentSession() {
     currentLayoutConfig = null;
     allEdges = [];
     allNodes = [];
+    
+    // disable sliders when no graph is loaded
+    updateSliderState();
     
     // clear status
     statusBox.textContent = "";
@@ -507,6 +508,9 @@ function restoreSession(sessionData) {
         createPieLegend();
         createHideLabelsToggle();
         
+        // enable sliders now that graph is loaded
+        updateSliderState();
+        
         // apply current pie chart state
         updateNodeStyles();
         
@@ -517,5 +521,7 @@ function restoreSession(sessionData) {
         console.error('Error restoring session:', error);
         statusBox.textContent = `Error restoring session: ${error.message}`;
         statusBox.className = "error";
+        // disable sliders on error
+        updateSliderState();
     }
 }
