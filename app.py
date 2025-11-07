@@ -105,7 +105,13 @@ def run_activepathways():
         threshold = 0.375
 
     #build Rscript command
-    rscript_path = r"C:\Program Files\R\R-4.5.1\bin\Rscript.exe" #HARDCODED SHOULD NOT STAY THIS WAY
+    # reads the path from a system environment variable called RSCRIPT_PATH
+    rscript_path = os.environ.get("RSCRIPT_PATH")
+
+    if not rscript_path:
+        # handle error if the variable is missing
+        return jsonify({"error": "RSCRIPT_PATH environment variable not set."}), 500    
+    
     cmd = [
         rscript_path,
         os.path.abspath("ActivePathways/run_activepathways.R"),
