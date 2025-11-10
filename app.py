@@ -1,10 +1,3 @@
-import json
-from flask import Flask, request, jsonify
-import subprocess
-import os
-import math
-import uuid
-import pandas as pd
 import re
 
 
@@ -59,6 +52,15 @@ def make_node(term_id, instruct_info, subgroup_row):
     return node
 
 def create_app():
+
+    import json
+    from flask import Flask, request, jsonify
+    import subprocess
+    import os
+    import math
+    import uuid
+    import pandas as pd
+    
     app = Flask(__name__, static_url_path='/', static_folder='static')
 
     #route to serve the main HTML page
