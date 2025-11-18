@@ -3,6 +3,7 @@ import json
 import os
 import math
 
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 #split instruct line into lists we can use later
 def parse_instruct(instruct_line):
@@ -81,7 +82,7 @@ def create_app():
 
         # #create unique 8 char directory for current run
         # run_id = str(uuid.uuid4())[:8]   
-        
+
         #create temp directories for input and output
         base_dir = tempfile.mkdtemp()
         input_dir = os.path.join(base_dir, "input")
@@ -113,13 +114,17 @@ def create_app():
         #build Rscript command
         # reads the path from a system environment variable called RSCRIPT_PATH
         rscript_path = os.environ.get("RSCRIPT_PATH")
+
+        #for the subprocess run
+        r_script_path_abs = os.path.join(BASE_DIR, "ActivePathways/run_activepathways.R")
+
         if not rscript_path:
             # handle error if the variable is missing
             return jsonify({"error": "RSCRIPT_PATH environment variable not set."}), 500    
         
         cmd = [
             rscript_path,
-            os.path.abspath("ActivePathways/run_activepathways.R"),
+            r_script_path_abs,
             "-a", pval_path,
             "-c", gmt_path,
             "-d", cytoscape_prefix,
