@@ -108,8 +108,7 @@ def create_app():
 
         #build Rscript command
         # reads the path from a system environment variable called RSCRIPT_PATH
-        rscript_path = os.environ.get("RSCRIPT_PATH")
-
+        rscript_path = "C:\Program Files\R\R-4.5.1\bin\Rscript.exe"
         if not rscript_path:
             # handle error if the variable is missing
             return jsonify({"error": "RSCRIPT_PATH environment variable not set."}), 500    
@@ -122,12 +121,14 @@ def create_app():
             "-d", cytoscape_prefix,
             "-e", enriched_csv,
         ]
+    
         if fc_file:
             cmd.extend(["-b", fc_path])
         
         #attempt run of R Script
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            print(result)
         except subprocess.CalledProcessError as e:
             return jsonify({"error": e.stderr, "output": e.stdout}), 500
         
@@ -227,6 +228,8 @@ def create_app():
             "cytoscape_prefix": cytoscape_prefix,
             "elements": elements  #edges and nodes for Cytoscape.js
         })
+    
+    return app
             
 
 
