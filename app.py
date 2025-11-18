@@ -108,7 +108,7 @@ def create_app():
 
         #build Rscript command
         # reads the path from a system environment variable called RSCRIPT_PATH
-        rscript_path = "C:\Program Files\R\R-4.5.1\bin\Rscript.exe"
+        rscript_path = os.environ("RSCRIPT_PATH", None)
         if not rscript_path:
             # handle error if the variable is missing
             return jsonify({"error": "RSCRIPT_PATH environment variable not set."}), 500    
