@@ -70,6 +70,8 @@ def create_app():
     #route to handle ActivePathways execution
     @app.route("/run_activepathways", methods=["POST"])
     def run_activepathways():
+        import tempfile 
+        import shutil
 
         #accesses uploaded files from POST request
         pval_file = request.files["pvalue_file"]
@@ -77,14 +79,16 @@ def create_app():
         #optional file, don't always need it 
         fc_file = request.files.get("fc_file") 
 
-        #create unique 8 char directory for current run
-        run_id = str(uuid.uuid4())[:8]   
-        base_dir = os.path.join("results", run_id)
+        # #create unique 8 char directory for current run
+        # run_id = str(uuid.uuid4())[:8]   
+        
+        #create temp directories for input and output
+        base_dir = tempfile.mkdtemp()
         input_dir = os.path.join(base_dir, "input")
         output_dir = os.path.join(base_dir, "output")
-        #make input and output directories
-        os.makedirs(input_dir, exist_ok=True)
-        os.makedirs(output_dir, exist_ok=True)
+        #create input and output directories
+        os.makedirs(input_dir)  
+        os.makedirs(output_dir) 
 
         #save uploaded files to input directory
         pval_path = os.path.join(input_dir, pval_file.filename)
@@ -108,7 +112,7 @@ def create_app():
 
         #build Rscript command
         # reads the path from a system environment variable called RSCRIPT_PATH
-        rscript_path = os.environ("RSCRIPT_PATH", None)
+        rscript_path = os.environ.get("RSCRIPT_PATH")
         if not rscript_path:
             # handle error if the variable is missing
             return jsonify({"error": "RSCRIPT_PATH environment variable not set."}), 500    
@@ -130,6 +134,8 @@ def create_app():
             result = subprocess.run(cmd, capture_output=True, text=True, check=True)
             print(result)
         except subprocess.CalledProcessError as e:
+            #clean up temp directories before returning error
+            shutil.rmtree(base_dir)
             return jsonify({"error": e.stderr, "output": e.stdout}), 500
         
         # paths to the outputs
@@ -221,6 +227,9 @@ def create_app():
             json.dump(elements, f, indent=2)
             f.write(";")
         
+        #clean up temp directories before returning success
+        shutil.rmtree(base_dir)
+
         return jsonify({
             "status": "success",
             "log": result.stdout,
