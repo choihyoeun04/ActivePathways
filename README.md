@@ -3,6 +3,10 @@
 This web application integrates **ActivePathways (R)** with **Cytoscape.js (JavaScript)** to visualize pathway enrichment networks.
 
 ---
+# Access ActivePathwaysWeb
+If you do not want to run the site locally, you can simply access it at : https://beta.activedriverdb.org/
+
+# To Run Locally
 
 ## 1. Requirements
 
