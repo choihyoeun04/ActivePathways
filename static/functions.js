@@ -375,14 +375,92 @@ function selectSessionFile() {
     document.body.removeChild(fileInput);
 }
 
-// helper function to enable/disable sliders based on graph state
+// helper function to enable/disable sliders and buttons based on graph state
 function updateSliderState() {
     const hasGraph = cy && cy.nodes().length > 0;
+    
+    // handle edge threshold slider
     if (edgeThresholdInput) {
         edgeThresholdInput.disabled = !hasGraph;
+        const edgeContainer = edgeThresholdInput.closest('.slider-container');
+        let edgeOverlay = edgeContainer?.querySelector('.slider-overlay');
+        
+        if (!hasGraph) {
+            // create overlay if it doesn't exist
+            if (!edgeOverlay && edgeContainer) {
+                edgeOverlay = document.createElement('div');
+                edgeOverlay.className = 'slider-overlay';
+                edgeContainer.style.position = 'relative';
+                edgeContainer.appendChild(edgeOverlay);
+                
+                edgeOverlay.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    alert("Can't adjust edge cutoff when no network is loaded.");
+                });
+            }
+            // update overlay position and size to match slider
+            if (edgeOverlay && edgeThresholdInput) {
+                const sliderRect = edgeThresholdInput.getBoundingClientRect();
+                const containerRect = edgeContainer.getBoundingClientRect();
+                edgeOverlay.style.position = 'absolute';
+                edgeOverlay.style.top = (sliderRect.top - containerRect.top) + 'px';
+                edgeOverlay.style.left = '0';
+                edgeOverlay.style.width = '100%';
+                edgeOverlay.style.height = sliderRect.height + 'px';
+                edgeOverlay.style.cursor = 'pointer';
+                edgeOverlay.style.zIndex = '10';
+                edgeOverlay.style.display = 'block';
+            }
+        } else {
+            // hide overlay when enabled
+            if (edgeOverlay) edgeOverlay.style.display = 'none';
+        }
     }
+    
+    // handle node threshold slider
     if (nodeThresholdInput) {
         nodeThresholdInput.disabled = !hasGraph;
+        const nodeContainer = nodeThresholdInput.closest('.slider-container');
+        let nodeOverlay = nodeContainer?.querySelector('.slider-overlay');
+        
+        if (!hasGraph) {
+            // create overlay if it doesn't exist
+            if (!nodeOverlay && nodeContainer) {
+                nodeOverlay = document.createElement('div');
+                nodeOverlay.className = 'slider-overlay';
+                nodeContainer.style.position = 'relative';
+                nodeContainer.appendChild(nodeOverlay);
+                
+                nodeOverlay.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    alert("Can't adjust node cutoff when no network is loaded.");
+                });
+            }
+            // update overlay position and size to match slider
+            if (nodeOverlay && nodeThresholdInput) {
+                const sliderRect = nodeThresholdInput.getBoundingClientRect();
+                const containerRect = nodeContainer.getBoundingClientRect();
+                nodeOverlay.style.position = 'absolute';
+                nodeOverlay.style.top = (sliderRect.top - containerRect.top) + 'px';
+                nodeOverlay.style.left = '0';
+                nodeOverlay.style.width = '100%';
+                nodeOverlay.style.height = sliderRect.height + 'px';
+                nodeOverlay.style.cursor = 'pointer';
+                nodeOverlay.style.zIndex = '10';
+                nodeOverlay.style.display = 'block';
+            }
+        } else {
+            // hide overlay when enabled
+            if (nodeOverlay) nodeOverlay.style.display = 'none';
+        }
+    }
+    
+    // update button states
+    const saveSessionBtn = document.getElementById('saveSession');
+    if (saveSessionBtn) {
+        saveSessionBtn.disabled = !hasGraph;
     }
 }
 
@@ -523,5 +601,99 @@ function restoreSession(sessionData) {
         statusBox.className = "error";
         // disable sliders on error
         updateSliderState();
+    }
+}
+
+// function to handle network PDF export 
+async function exportNetwork() {
+    if (!cy || cy.nodes().length === 0) {
+        alert("There is no graph to export yet!");
+        return;
+    }
+
+    // generate a timestamped default filename
+    const now = new Date();
+    const timestamp = now.toISOString().slice(0, 19).replace(/:/g, '-');
+    const filename = `activePathways_network_${timestamp}.pdf`;
+            
+    statusBox.textContent = `Generating PDF...`;
+    statusBox.className = "";
+
+    try {
+        // export Cytoscape graph as PNG
+        const pngData = cy.png({ 
+            output: 'base64uri',
+            full: true,
+            scale: 2, // higher scale for better quality
+            bg: 'white'
+        });
+        
+        // create PDF using jsPDF with standard page size
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+            orientation: 'landscape', // default to landscape for network visualizations
+            unit: 'mm',
+            format: 'a4'
+        });
+        
+        // get PDF page dimensions
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        // calculate image dimensions to fit the page with margins
+        const margin = 10; // 10mm margin on all sides
+        const maxWidth = pdfWidth - (2 * margin);
+        const maxHeight = pdfHeight - (2 * margin);
+        
+        // load the image to get its actual dimensions
+        const img = new Image();
+        img.src = pngData;
+        
+        await new Promise((resolve, reject) => {
+            img.onload = () => {
+                try {
+                    // calculate scaling to fit within margins while maintaining aspect ratio
+                    const imgAspectRatio = img.width / img.height;
+                    const maxAspectRatio = maxWidth / maxHeight;
+                    
+                    let imgWidth, imgHeight;
+                    if (imgAspectRatio > maxAspectRatio) {
+                        // image is wider, fit to width
+                        imgWidth = maxWidth;
+                        imgHeight = maxWidth / imgAspectRatio;
+                    } else {
+                        // image is taller, fit to height
+                        imgHeight = maxHeight;
+                        imgWidth = maxHeight * imgAspectRatio;
+                    }
+                    
+                    // center the image
+                    const x = (pdfWidth - imgWidth) / 2;
+                    const y = (pdfHeight - imgHeight) / 2;
+                    
+                    pdf.addImage(pngData, 'PNG', x, y, imgWidth, imgHeight);
+                    
+                    // save the PDF
+                    pdf.save(filename);
+                    
+                    statusBox.textContent = `PDF exported successfully!`;
+                    statusBox.className = "success";
+                    setTimeout(() => {
+                        statusBox.textContent = "";
+                        statusBox.className = "";
+                    }, 2000);
+                    
+                    resolve();
+                } catch (error) {
+                    reject(error);
+                }
+            };
+            img.onerror = () => reject(new Error('Failed to load image'));
+        });
+
+    } catch (error) {
+        console.error("Export Error:", error);
+        statusBox.textContent = `Export Failed: ${error.message}`;
+        statusBox.className = "error";
     }
 }

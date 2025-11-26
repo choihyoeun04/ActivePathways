@@ -165,6 +165,11 @@ button:hover {
     text-align: center;
 }
 
+.slider-overlay {
+    pointer-events: auto;
+    cursor: pointer !important;
+}
+
 .slider-title {
     display: block;
     text-align: center;
@@ -192,6 +197,12 @@ input[type="range"] {
   width: 100%;
   cursor: pointer;
   accent-color: rgb(142, 201, 191);
+}
+
+input[type="range"]:disabled {
+  cursor: pointer; /* Change to pointer instead of not-allowed */
+  opacity: 0.6;
+  pointer-events: auto; /* Allow events so we can show alert */
 }
 
 input[type="range"]:focus {

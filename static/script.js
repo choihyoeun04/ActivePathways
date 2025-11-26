@@ -6,6 +6,7 @@ const nodeBubble = document.getElementById('node_bubble');
 const saveSessionBtn = document.getElementById('saveSession');
 const loadSessionBtn = document.getElementById('loadSession');
 const newSessionBtn = document.getElementById('newSession');
+const exportPdfBtn = document.getElementById('exportPdfBtn');
 const statusBox = document.getElementById('status');
 const cyDiv = document.getElementById('cy');
 
@@ -24,6 +25,49 @@ setupSlider('node_threshold', 'node_bubble');
 
 // initially disable sliders since no graph is loaded yet
 updateSliderState();
+
+// Add click handlers to slider containers to show alerts when disabled
+// This works more reliably than trying to capture events on disabled inputs
+const edgeSliderContainer = edgeThresholdInput?.closest('.slider-container');
+const nodeSliderContainer = nodeThresholdInput?.closest('.slider-container');
+
+if (edgeSliderContainer) {
+    edgeSliderContainer.addEventListener('click', (e) => {
+        // Only show alert if the slider itself is disabled and user clicked on the slider area
+        if (edgeThresholdInput.disabled) {
+            // Check if click was on the slider or its track (not on labels)
+            const sliderRect = edgeThresholdInput.getBoundingClientRect();
+            const clickY = e.clientY;
+            const clickX = e.clientX;
+            // Check if click is within slider bounds
+            if (clickX >= sliderRect.left && clickX <= sliderRect.right && 
+                clickY >= sliderRect.top && clickY <= sliderRect.bottom) {
+                e.preventDefault();
+                e.stopPropagation();
+                alert("Can't adjust edge cutoff when no network is loaded.");
+            }
+        }
+    });
+}
+
+if (nodeSliderContainer) {
+    nodeSliderContainer.addEventListener('click', (e) => {
+        // Only show alert if the slider itself is disabled and user clicked on the slider area
+        if (nodeThresholdInput.disabled) {
+            // Check if click was on the slider or its track (not on labels)
+            const sliderRect = nodeThresholdInput.getBoundingClientRect();
+            const clickY = e.clientY;
+            const clickX = e.clientX;
+            // Check if click is within slider bounds
+            if (clickX >= sliderRect.left && clickX <= sliderRect.right && 
+                clickY >= sliderRect.top && clickY <= sliderRect.bottom) {
+                e.preventDefault();
+                e.stopPropagation();
+                alert("Can't adjust node cutoff when no network is loaded.");
+            }
+        }
+    });
+}
 
 
 // LISTENERS 
@@ -220,8 +264,39 @@ form.addEventListener('submit', async (e) => {
     resetFileInputs();
 });
 
+// handlers to show alert when slider is clicked while disabled
+// Use capture phase to catch events before they're blocked by disabled state
+edgeThresholdInput.addEventListener("mousedown", (e) => {
+    if (edgeThresholdInput.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("Can't adjust edge cutoff when no network is loaded.");
+        return false;
+    }
+}, true); // Use capture phase
+
+edgeThresholdInput.addEventListener("touchstart", (e) => {
+    if (edgeThresholdInput.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("Can't adjust edge cutoff when no network is loaded.");
+        return false;
+    }
+}, true); // Use capture phase
+
+// Handle click on the slider track/thumb area
+edgeThresholdInput.addEventListener("click", (e) => {
+    if (edgeThresholdInput.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("Can't adjust edge cutoff when no network is loaded.");
+        return false;
+    }
+}, true); // Use capture phase
+
 // updates as edge threshold changes
 edgeThresholdInput.addEventListener("input", () => {
+    if (edgeThresholdInput.disabled) return;
 
     // update bubble position immediately for smooth slider experience
     setBubblePosition(edgeThresholdInput, edgeBubble);
@@ -239,8 +314,40 @@ edgeThresholdInput.addEventListener("input", () => {
     }, 300);
 });
 
+// handlers to show alert when slider is clicked while disabled
+
+// use capture phase to catch events before they're blocked by disabled state
+nodeThresholdInput.addEventListener("mousedown", (e) => {
+    if (nodeThresholdInput.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("Can't adjust node cutoff when no network is loaded.");
+        return false;
+    }
+}, true); // use capture phase
+
+nodeThresholdInput.addEventListener("touchstart", (e) => {
+    if (nodeThresholdInput.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("Can't adjust node cutoff when no network is loaded.");
+        return false;
+    }
+}, true); // use capture phase
+
+// handle click on the slider track/thumb area
+nodeThresholdInput.addEventListener("click", (e) => {
+    if (nodeThresholdInput.disabled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert("Can't adjust node cutoff when no network is loaded.");
+        return false;
+    }
+}, true); // use capture phase
+
 // updates as node threshold changes
 nodeThresholdInput.addEventListener("input", () => {
+    if (nodeThresholdInput.disabled) return;
     
     // update bubble position immediately for smooth slider experience
     setBubblePosition(nodeThresholdInput, nodeBubble);
@@ -338,4 +445,11 @@ newSessionBtn.addEventListener('click', () => {
     }
 });
 
-
+exportPdfBtn.addEventListener('click', () => {
+    if (!cy || cy.nodes().length === 0) {
+        alert("Please upload a network before attempting to export as a PDF.");
+        return;
+    }
+    
+    exportNetwork();
+});
