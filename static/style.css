@@ -1,19 +1,26 @@
 /* style.css */
 
+:root {
+    --base-size: clamp(12px, 1vw, 16px);
+    --spacing-unit: clamp(8px, 1.5vw, 20px);
+    --left-column-width: clamp(220px, 22vw, 280px);
+}
+
 body {
     font-family: Arial, sans-serif;
     background: rgb(142, 201, 191);
     margin: 0;
     padding: 0;
     width: 100%;
-    min-width: 1200px;
+    font-size: var(--base-size);
 }
 
 h1 {
     text-align: center;
     color: #fff;
-    margin-bottom: 5px;
-    margin-top: 20px;
+    margin-bottom: clamp(5px, 0.5vh, 10px);
+    margin-top: clamp(10px, 2vh, 20px);
+    font-size: clamp(18px, 2.5vw, 28px);
 }
 
 .container {
@@ -21,47 +28,71 @@ h1 {
     flex-direction: row;
     height: 90vh;              
     width: 100%;
-    gap: 20px;
-    padding: 20px 20px 10px 20px;
+    gap: clamp(10px, 2vw, 20px);
+    padding: clamp(10px, 2vw, 20px);
     box-sizing: border-box;
-    /* overflow: hidden;            */
+}
+
+@media (max-width: 768px) {
+    .container {
+        flex-direction: column;
+        height: auto;
+        min-height: 90vh;
+    }
 }
 
 .left-column {
-    flex: 0 0 280px;
+    flex: 0 0 var(--left-column-width);
+    min-width: min(220px, 100%);
+    max-width: 280px;
     display: flex;
     flex-direction: column;
-    
+}
+
+@media (max-width: 768px) {
+    .left-column {
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 100%;
+    }
 }
 
 .right-column {
     flex: 1;
     display: flex;
     flex-direction: column;
-    min-width: 400px;
+    min-width: clamp(300px, 30vw, 400px);
     height: 100%;               
     overflow: hidden;           
 }
 
+@media (max-width: 768px) {
+    .right-column {
+        min-width: 100%;
+        min-height: 60vh;
+    }
+}
+
 .upload-card{
     background: aliceblue;
-    border-radius: 12px;
+    border-radius: clamp(8px, 1.2vw, 12px);
     border: 1px solid #ddd;
-    padding: 20px 20px 0px 20px;
+    padding: clamp(15px, 2vw, 20px);
+    padding-bottom: 0;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 .upload-card h2 {
     margin-top: 0;
-    font-size: 15px;
+    font-size: clamp(13px, 1.5vw, 15px);
     text-align: center;
 }
 
 #uploadForm label {
     font-weight: bold;
     display: block;
-    margin-top: 10px;
-    margin-bottom: 5px;
-    font-size: 13px;
+    margin-top: clamp(8px, 1.2vh, 10px);
+    margin-bottom: clamp(4px, 0.8vh, 5px);
+    font-size: clamp(11px, 1.3vw, 13px);
 }
 #uploadForm input[type="file"] {
     width: 100%;
@@ -71,13 +102,13 @@ button {
     background: rgb(142, 201, 191);
     color: white;
     border: none;
-    padding: 10px 15px;
-    border-radius: 6px;
+    padding: clamp(8px, 1.2vh, 10px) clamp(12px, 1.5vw, 15px);
+    border-radius: clamp(4px, 0.8vw, 6px);
     cursor: pointer;
     width: 100%;
-    font-size: 15px;
-    margin-top: 5px;
-    margin-bottom:5px;
+    font-size: clamp(13px, 1.5vw, 15px);
+    margin-top: clamp(4px, 0.8vh, 5px);
+    margin-bottom: clamp(4px, 0.8vh, 5px);
 }
 button:hover {
     background: rgb(122, 200, 187);
@@ -86,7 +117,7 @@ button:hover {
 .session-button {
     background-color: aliceblue;
     color: rgb(142, 201, 191);
-    border-radius: 12px;
+    border-radius: clamp(8px, 1.2vw, 12px);
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
@@ -105,18 +136,18 @@ button:hover {
 }
 
 #status {
-    margin-top: 10px;
-    margin-bottom: 10px;
+    margin-top: clamp(8px, 1.2vh, 10px);
+    margin-bottom: clamp(8px, 1.2vh, 10px);
     color: #555;
     /* font-style: italic; */
     text-align: center;
-    font-size: 14px;
+    font-size: clamp(12px, 1.4vw, 14px);
 }
 #status.error {
     color: red;
     font-style: normal;
     font-weight: bold;
-    font-size: 14px;
+    font-size: clamp(12px, 1.4vw, 14px);
 }
 
 .cy-container {
@@ -124,7 +155,7 @@ button:hover {
     flex: 1;                     
     width: 100%;
     background: aliceblue;
-    border-radius: 12px;
+    border-radius: clamp(8px, 1.2vw, 12px);
     border: 1px solid #ddd;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     overflow: hidden;
@@ -138,28 +169,28 @@ button:hover {
 
 .cy-controls {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: clamp(8px, 1.2vh, 10px);
+    right: clamp(8px, 1.2vw, 10px);
     
     display: flex;
     flex-direction: column; 
     justify-content: space-between; 
     
-    height: calc(100% - 20px); 
-    width: 36px; 
+    height: calc(100% - clamp(16px, 2.4vh, 20px)); 
+    width: clamp(32px, 4vw, 36px); 
     z-index: 10000;
 }
 
 .cy-controls button {
     background: rgb(142, 201, 191);
     border: 1px solid #ccc;
-    border-radius: 6px;
-    padding: 6px 10px;
+    border-radius: clamp(4px, 0.8vw, 6px);
+    padding: clamp(5px, 0.8vh, 6px) clamp(8px, 1.2vw, 10px);
     cursor: pointer;
-    font-size: 16px;
+    font-size: clamp(14px, 1.8vw, 16px);
     font-weight: bold;
-    width: 36px;
-    height: 36px;
+    width: clamp(32px, 4vw, 36px);
+    height: clamp(32px, 4vw, 36px);
     text-align: center;
     line-height: 1;
     position: relative;
@@ -176,8 +207,8 @@ button:hover {
     position: fixed;
     background: rgb(0, 0, 0);
     color: #fff;
-    padding: 4px 3px;
-    font-size: 10px;
+    padding: clamp(3px, 0.5vh, 4px) clamp(2px, 0.4vw, 3px);
+    font-size: clamp(9px, 1vw, 10px);
     white-space: nowrap;
     opacity: 0;
     transition: all 0.4s;
@@ -203,7 +234,7 @@ button:hover {
 
 .slider-container {
     position: relative;
-    margin: 12px auto;
+    margin: clamp(10px, 1.5vh, 12px) auto;
     text-align: center;
 }
 
@@ -211,21 +242,21 @@ button:hover {
     display: block;
     text-align: center;
     font-weight: bold;
-    font: 13px;
-    margin-bottom: 10px;
+    font-size: clamp(11px, 1.3vw, 13px);
+    margin-bottom: clamp(8px, 1.2vh, 10px);
 }
 
 .bubble {
     position: absolute;
-    top: -30px;
+    top: clamp(-28px, -3vh, -30px);
     left: 50%;
     transform: translateX(-50%);
     background: rgb(142, 201, 191);
     opacity: 1;
     color: white;
-    padding: 3px 4.5px;
-    border-radius: 6px;
-    font-size: 12px;
+    padding: clamp(2px, 0.4vh, 3px) clamp(3.5px, 0.6vw, 4.5px);
+    border-radius: clamp(4px, 0.8vw, 6px);
+    font-size: clamp(10px, 1.2vw, 12px);
     white-space: nowrap;
     display: none;
 }
@@ -245,27 +276,27 @@ input[type="range"]:focus {
     display: flex;
     font-weight: bold;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: clamp(10px, 1.2vw, 12px);
 }
 
 .hide-labels-container {
-    margin-top: 10px;
-    padding: 8px 12px;
+    margin-top: clamp(8px, 1.2vh, 10px);
+    padding: clamp(6px, 1vh, 8px) clamp(10px, 1.5vw, 12px);
     background: rgba(255, 255, 255, 0);
-    border-radius: 6px;
+    border-radius: clamp(4px, 0.8vw, 6px);
     width: fit-content;
 }
 
 .hide-labels-container label {
     font-weight: normal;
     margin: 0;
-    font-size: 14px;
+    font-size: clamp(12px, 1.4vw, 14px);
     color: #555;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: clamp(6px, 1vw, 8px);
 }
 
 .hide-labels-container input[type="checkbox"] {
@@ -276,15 +307,15 @@ input[type="range"]:focus {
 
 .pie-legend {
     position: absolute;
-    top: 10px;
-    left: 10px;
+    top: clamp(8px, 1.2vh, 10px);
+    left: clamp(8px, 1.2vw, 10px);
     background: rgba(240, 248, 255, 0.837);
-    border-radius: 8px;
+    border-radius: clamp(6px, 1vw, 8px);
     border: 1px solid #ddd;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    padding: 12px;
+    padding: clamp(10px, 1.5vw, 12px);
     z-index: 1000;
-    font-size: 12px;
+    font-size: clamp(10px, 1.2vw, 12px);
     /* max-width: 300px; */
     display: none;
 }
@@ -297,15 +328,15 @@ input[type="range"]:focus {
 }
 
 .pie-legend-color {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    margin-right: 8px;
+    width: clamp(10px, 1.2vw, 12px);
+    height: clamp(10px, 1.2vw, 12px);
+    border-radius: clamp(2px, 0.4vw, 3px);
+    margin-right: clamp(6px, 1vw, 8px);
     border: 1px solid #ccc;
 }
 
 .pie-legend-label {
     color: #555;
-    font-size: 11px;
+    font-size: clamp(9px, 1.1vw, 11px);
 }
 

@@ -94,16 +94,28 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
 });
 
 // setup tooltip positioning for fixed position tooltips
+const positionTooltip = (button, tooltip) => {
+    const rect = button.getBoundingClientRect();
+    // Position tooltip responsively above the button center
+    tooltip.style.left = `${rect.left + rect.width / 2}px`;
+    tooltip.style.top = `${rect.top - Math.max(20, rect.height * 0.7)}px`;
+    tooltip.style.transform = 'translateX(-50%)';
+};
+
 document.querySelectorAll('.cy-controls button').forEach(button => {
     const tooltip = button.querySelector('.tooltip');
     if (!tooltip) return;
 
     button.addEventListener('mouseenter', () => {
-        const rect = button.getBoundingClientRect();
-        // Position tooltip 25px above the button center (matching original top: -25px)
-        tooltip.style.left = `${rect.left + rect.width / 2}px`;
-        tooltip.style.top = `${rect.top - 22}px`;
-        tooltip.style.transform = 'translateX(-50%)';
+        positionTooltip(button, tooltip);
+    });
+
+    // update tooltip position on window resize if tooltip is visible
+    window.addEventListener('resize', () => {
+        const computedOpacity = window.getComputedStyle(tooltip).opacity;
+        if (parseFloat(computedOpacity) > 0) {
+            positionTooltip(button, tooltip);
+        }
     });
 });
 
