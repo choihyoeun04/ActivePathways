@@ -93,6 +93,20 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
     });
 });
 
+// setup tooltip positioning for fixed position tooltips
+document.querySelectorAll('.cy-controls button').forEach(button => {
+    const tooltip = button.querySelector('.tooltip');
+    if (!tooltip) return;
+
+    button.addEventListener('mouseenter', () => {
+        const rect = button.getBoundingClientRect();
+        // Position tooltip 25px above the button center (matching original top: -25px)
+        tooltip.style.left = `${rect.left + rect.width / 2}px`;
+        tooltip.style.top = `${rect.top - 22}px`;
+        tooltip.style.transform = 'translateX(-50%)';
+    });
+});
+
 // form submit handler
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -443,13 +457,4 @@ newSessionBtn.addEventListener('click', () => {
         // no unsaved data, proceed directly
         clearCurrentSession();
     }
-});
-
-exportPdfBtn.addEventListener('click', () => {
-    if (!cy || cy.nodes().length === 0) {
-        alert("Please upload a network before attempting to export as a PDF.");
-        return;
-    }
-    
-    exportNetwork();
 });

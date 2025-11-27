@@ -129,14 +129,27 @@ button:hover {
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     overflow: hidden;
 }
+
+.control-group-top, .control-group-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 6px; 
+}
+
 .cy-controls {
     position: absolute;
     top: 10px;
     right: 10px;
+    
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    flex-direction: column; 
+    justify-content: space-between; 
+    
+    height: calc(100% - 20px); 
+    width: 36px; 
+    z-index: 10000;
 }
+
 .cy-controls button {
     background: rgb(142, 201, 191);
     border: 1px solid #ccc;
@@ -149,9 +162,38 @@ button:hover {
     height: 36px;
     text-align: center;
     line-height: 1;
+    position: relative;
 }
 .cy-controls button:hover {
     background: rgb(122, 200, 187);
+}
+
+.cy-controls button:hover>.tooltip{
+    opacity: 1;
+}   
+
+.tooltip{
+    position: fixed;
+    background: rgb(0, 0, 0);
+    color: #fff;
+    padding: 4px 3px;
+    font-size: 10px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: all 0.4s;
+    pointer-events: none;
+    z-index: 99999;
+}
+
+.tooltip::after{
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style:solid;
+    border-color:rgb(0,0,0) transparent transparent transparent;
 }
 
 #cy {
@@ -163,11 +205,6 @@ button:hover {
     position: relative;
     margin: 12px auto;
     text-align: center;
-}
-
-.slider-overlay {
-    pointer-events: auto;
-    cursor: pointer !important;
 }
 
 .slider-title {
@@ -197,12 +234,6 @@ input[type="range"] {
   width: 100%;
   cursor: pointer;
   accent-color: rgb(142, 201, 191);
-}
-
-input[type="range"]:disabled {
-  cursor: pointer; /* Change to pointer instead of not-allowed */
-  opacity: 0.6;
-  pointer-events: auto; /* Allow events so we can show alert */
 }
 
 input[type="range"]:focus {

@@ -607,7 +607,7 @@ function restoreSession(sessionData) {
 // function to handle network PDF export 
 async function exportNetwork() {
     if (!cy || cy.nodes().length === 0) {
-        alert("There is no graph to export yet!");
+        alert("Please upload a network before attempting to export as a PDF.");
         return;
     }
 

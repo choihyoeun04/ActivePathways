@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <title>ActivePathways Viewer</title>
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   <link rel="stylesheet" href="style.css" />
 </head>
 
@@ -58,15 +58,27 @@
       <button class = "session-button" id = "saveSession"> Save Session </button>
       <button class = "session-button" id = "loadSession"> Load Session </button>
       <button class = "session-button" id = "newSession"> New Session </button>
-      <button class = "session-button" id="exportPdfBtn"> Export PDF </button>
     </div>
 
     <div class = "right-column">
       <div class="cy-container">
         <div id="cy"></div>
         <div class="cy-controls">
-          <button type="button" id="zoomIn">+</button>
-          <button type="button" id="zoomOut">-</button>
+          <div class="control-group-top">
+            <button type="button" id="zoomIn">+
+              <div class="tooltip">Zoom In</div>
+            </button>
+            <button type="button" id="zoomOut">-
+              <div class="tooltip">Zoom Out</div>
+            </button>
+          </div>
+          <div class="control-group-bottom">
+            <button type="button" id="exportPdfBtn" onclick="exportNetwork()"> 
+              <i class="fa fa-file-pdf-o"></i> 
+              <div class="tooltip">Export as PDF</div>
+            </button>
+          </div>
+        </div>
         </div>
       </div>
     </div>
