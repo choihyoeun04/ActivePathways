@@ -616,10 +616,15 @@ async function exportNetwork() {
     const timestamp = now.toISOString().slice(0, 19).replace(/:/g, '-');
     const filename = `activePathways_network_${timestamp}.pdf`;
             
-    statusBox.textContent = `Generating PDF...`;
+    statusBox.innerHTML = `Generating PDF<span class="loading-dots"><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></span>`;
     statusBox.className = "";
 
     try {
+        // check if jsPDF library is loaded
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            throw new Error('jsPDF library is not loaded. Please refresh the page and try again.');
+        }
+        
         // export Cytoscape graph as PNG
         const pngData = cy.png({ 
             output: 'base64uri',

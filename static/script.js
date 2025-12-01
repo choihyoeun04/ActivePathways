@@ -96,9 +96,9 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
 // setup tooltip positioning for fixed position tooltips
 const positionTooltip = (button, tooltip) => {
     const rect = button.getBoundingClientRect();
-    // Position tooltip responsively above the button center
+    // position tooltip responsively above the button center
     tooltip.style.left = `${rect.left + rect.width / 2}px`;
-    tooltip.style.top = `${rect.top - Math.max(20, rect.height * 0.7)}px`;
+    tooltip.style.top = `${rect.top - Math.max(20, rect.height * 0.4)}px`;
     tooltip.style.transform = 'translateX(-50%)';
 };
 

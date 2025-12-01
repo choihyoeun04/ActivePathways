@@ -135,6 +135,44 @@ button:hover {
   50% { transform: rotate(360deg); }
 }
 
+.loading-dots {
+  display: inline-block;
+}
+
+.loading-dots .dot {
+  display: inline-block;
+  opacity: 0;
+}
+
+.loading-dots .dot:nth-child(1) {
+  animation: dot1 3s infinite;
+}
+
+.loading-dots .dot:nth-child(2) {
+  animation: dot2 3s infinite;
+}
+
+.loading-dots .dot:nth-child(3) {
+  animation: dot3 3s infinite;
+}
+
+@keyframes dot1 {
+  0%, 83.33% { opacity: 1; }
+  88.33%, 100% { opacity: 0; }
+}
+
+@keyframes dot2 {
+  0%, 16.67% { opacity: 0; }
+  21.67%, 66.67% { opacity: 1; }
+  71.67%, 100% { opacity: 0; }
+}
+
+@keyframes dot3 {
+  0%, 33.33% { opacity: 0; }
+  38.33%, 50% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+
 #status {
     margin-top: clamp(8px, 1.2vh, 10px);
     margin-bottom: clamp(8px, 1.2vh, 10px);
@@ -225,6 +263,17 @@ button:hover {
     border-width: 5px;
     border-style:solid;
     border-color:rgb(0,0,0) transparent transparent transparent;
+}
+
+@media (max-width: 768px) {
+    .tooltip {
+        display: none !important;
+    }
+    
+    .cy-controls button:hover>.tooltip {
+        display: none !important;
+        opacity: 0 !important;
+    }
 }
 
 #cy {
