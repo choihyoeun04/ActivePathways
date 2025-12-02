@@ -285,23 +285,6 @@ function createPieToggle() {
     }
 }
 
-// helper function to create hide labels toggle
-function createHideLabelsToggle() {
-    if (!document.getElementById('hideLabelsToggle')) {
-        const hideLabelsContainer = document.createElement('div');
-        hideLabelsContainer.className = 'hide-labels-container';
-        hideLabelsContainer.innerHTML = `<label><input type="checkbox" id="hideLabelsToggle"> Hide Labels`;
-        
-        const rightColumn = document.querySelector('.right-column');
-        rightColumn.append(hideLabelsContainer);
-
-        document.getElementById('hideLabelsToggle').addEventListener('change', (e) => {
-            if (!cy) return;
-            hideLabels = e.target.checked;
-            updateNodeStyles();
-        });
-    }
-}
 
 // helper function to create pie legend
 function createPieLegend() {
@@ -324,8 +307,8 @@ function removeAllTogglesAndLegends() {
     const existingPieLegend = document.getElementById('pieLegend');
     if (existingPieLegend) existingPieLegend.remove();
     
-    const existingHideLabelsToggle = document.getElementById('hideLabelsToggle');
-    if (existingHideLabelsToggle) existingHideLabelsToggle.closest('.hide-labels-container').remove();
+    hideLabels = false;
+    dataControlsWrapper.style.display = 'none';
 }
 
 // helper function to handle file selection for loading session
@@ -477,7 +460,6 @@ function clearCurrentSession() {
     
     // reset state
     showPie = false;
-    hideLabels = false;
     currentLayoutConfig = null;
     allEdges = [];
     allNodes = [];
@@ -566,25 +548,43 @@ function restoreSession(sessionData) {
             const originalLabel = node.data('label') || '';
             node.data('displayed_label', originalLabel);
         });
-        
+
+        // tap event to display data info
+        cy.on('tap', 'node, edge', function(evt) {
+            var element = evt.target;
+            var data = element.data(); 
+
+            // call a function to generate and display the table
+            displayDataInfo(data);
+        });
+
+        // clear the display when clicking the graph background
+        cy.on('tap', function(evt) {
+            if (evt.target === cy) {
+                document.getElementById('data-display').innerHTML = '<p>Click a node or an edge to see its data.</p>';
+            }
+        });
+
         // add tap event handlers for debugging console logs
         cy.on('tap', 'edge', (e) => {
             const edge = e.target;
-            console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
-            console.log('cutoff threshold:', parseFloat(edgeThresholdInput.value));
+            console.log("data: ", edge.data()); 
+            // console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
+            // console.log('cutoff threshold:', parseFloat(edgeThresholdInput.value));
         });
 
         cy.on('tap', 'node', (e) => {
             const node = e.target;
-            console.log('subgroupData:', node.data('subgroupData'));
-            console.log('-log10(pvalue)_max:', node.data('log10_pval'));
-            console.log('gs_size:', node.data('gs_size'));
+            console.log("data: ", node.data());
+            // console.log('subgroupData:', node.data('subgroupData'));
+            // console.log('-log10(pvalue)_max:', node.data('log10_pval'));
+            // console.log('gs_size:', node.data('gs_size'));
         });
         
         // recreate all toggles and legends
         createPieToggle();
         createPieLegend();
-        createHideLabelsToggle();
+        dataControlsWrapper.style.display = 'block';
         
         // enable sliders now that graph is loaded
         updateSliderState();
@@ -702,3 +702,150 @@ async function exportNetwork() {
         statusBox.className = "error";
     }
 }
+
+// function displayDataInfo(data) {
+//   var tableHtml = '<h3>Element Data</h3>';
+//   tableHtml += '<table style="width:100%; border-collapse: collapse;">';
+  
+//   // Create table header (optional, but good practice)
+//   tableHtml += '<thead><tr><th style="border: 1px solid #ccc; padding: 8px;">Field</th><th style="border: 1px solid #ccc; padding: 8px;">Value</th></tr></thead>';
+//   tableHtml += '<tbody>';
+  
+//   // Loop through all data fields (including your custom ones like similarity coefficient or pvalue)
+//   for (var key in data) {
+//     if (data.hasOwnProperty(key)) {
+//       var displayKey = key.replace(/_/g, ' '); // Makes 'p_value' display as 'p value'
+//       var value = data[key];
+      
+//       tableHtml += '<tr>';
+//       tableHtml += '<td style="border: 1px solid #ccc; padding: 8px; font-weight: bold;">' + displayKey + '</td>';
+//       // Format number for better readability (e.g., scientific notation for small p-values)
+//       if (typeof value === 'number') {
+//         value = value.toFixed(4);
+//       }
+//       tableHtml += '<td style="border: 1px solid #ccc; padding: 8px;">' + value + '</td>';
+//       tableHtml += '</tr>';
+//     }
+//   }
+  
+//   tableHtml += '</tbody></table>';
+  
+//   // Update the HTML element
+//   document.getElementById('data-display').innerHTML = tableHtml;
+// }
+
+// /**
+//  * Handles the logic for switching between tabs.
+//  */
+// function openTab(evt, tabName) {
+//     var i, tabcontent, tablinks;
+
+//     // Get all elements with class="tab-content" and hide them
+//     tabcontent = document.getElementsByClassName("tab-content");
+//     for (i = 0; i < tabcontent.length; i++) {
+//         tabcontent[i].style.display = "none";
+//     }
+
+//     // Get all elements with class="tab-button" and remove the "active" class
+//     tablinks = document.getElementsByClassName("tab-button");
+//     for (i = 0; i < tablinks.length; i++) {
+//         tablinks[i].className = tablinks[i].className.replace(" active", "");
+//     }
+
+//     // Show the current tab, and add an "active" class to the button that opened the tab
+//     document.getElementById(tabName).style.display = "block";
+//     evt.currentTarget.className += " active";
+// }
+
+// /**
+//  * A reusable function to generate the HTML table from an array of element data.
+//  * @param {Array<Object>} elementsData - An array of data objects ({id: 'n1', ...})
+//  * @param {Array<string>} headers - The headers (keys) to include in the table.
+//  */
+// function generateTableHtml(elementsData, headers) {
+//     if (elementsData.length === 0) {
+//         return '<p>No data to display.</p>';
+//     }
+
+//     let tableHtml = '<table class="data-table"><thead><tr>';
+    
+//     // Header Row
+//     headers.forEach(header => {
+//         tableHtml += `<th>${header.replace(/_/g, ' ')}</th>`;
+//     });
+//     tableHtml += '</tr></thead><tbody>';
+
+//     // Data Rows
+//     elementsData.forEach(data => {
+//         tableHtml += '<tr>';
+//         headers.forEach(header => {
+//             let value = data[header] !== undefined ? data[header] : '-';
+//             // Format numbers for pvalue/coefficient
+//             if (typeof value === 'number') {
+//                 value = value.toExponential(3); // Use exponential notation for small/complex numbers
+//             }
+//             tableHtml += `<td>${value}</td>`;
+//         });
+//         tableHtml += '</tr>';
+//     });
+
+//     tableHtml += '</tbody></table>';
+//     return tableHtml;
+// }
+
+
+
+// function populateAllTables() {
+//     // 1. Get ALL node data and define the columns to show
+//     const nodesData = cy.nodes().map(node => node.data());
+//     // Get all unique keys from the first few nodes to define the columns
+//     const nodeHeaders = Array.from(new Set(nodesData.flatMap(d => Object.keys(d)))).sort(); 
+    
+//     // 2. Get ALL edge data and define the columns to show
+//     const edgesData = cy.edges().map(edge => edge.data());
+//     // Get all unique keys from the first few edges to define the columns
+//     const edgeHeaders = Array.from(new Set(edgesData.flatMap(d => Object.keys(d)))).sort(); 
+
+//     // Generate and insert Node Table (Full List)
+//     const nodeTableHtml = generateTableHtml(nodesData, nodeHeaders);
+//     document.getElementById('node-table-content').innerHTML = nodeTableHtml;
+
+//     // Generate and insert Edge Table (Full List)
+//     const edgeTableHtml = generateTableHtml(edgesData, edgeHeaders);
+//     document.getElementById('edge-table-content').innerHTML = edgeTableHtml;
+// }
+
+// function displayClickedElementData(element, type) {
+//     const data = element.data();
+//     const dataArray = [data]; // Put the single object into an array for the table function
+
+//     // Define columns to show (similar to populateAllTables but only for the clicked element)
+//     const headers = Object.keys(data).sort();
+//     const tableHtml = generateTableHtml(dataArray, headers);
+
+//     const contentDivId = type === 'node' ? 'node-table-content' : 'edge-table-content';
+//     const contentContainerId = type === 'node' ? 'node-data' : 'edge-data';
+//     const tabButtonId = type === 'node' ? 0 : 1; // Index 0 for Node, Index 1 for Edge
+
+//     // Update the title to show it's a single element
+//     document.getElementById(contentContainerId).querySelector('h3').innerText = `Selected ${type.charAt(0).toUpperCase() + type.slice(1)} Data (ID: ${data.id})`;
+
+//     // Insert the single row table
+//     document.getElementById(contentDivId).innerHTML = tableHtml;
+
+//     // Programmatically switch to the correct tab and make it active
+//     const tabButtons = document.getElementsByClassName("tab-button");
+//     const targetTabContent = document.getElementById(contentContainerId);
+    
+//     // 1. Hide all tabs
+//     document.getElementsByClassName("tab-content")[0].style.display = 'none';
+//     document.getElementsByClassName("tab-content")[1].style.display = 'none';
+    
+//     // 2. Remove 'active' class from all buttons
+//     tabButtons[0].className = tabButtons[0].className.replace(" active", "");
+//     tabButtons[1].className = tabButtons[1].className.replace(" active", "");
+
+//     // 3. Show the target tab and make the button active
+//     targetTabContent.style.display = 'block';
+//     tabButtons[tabButtonId].className += " active";
+// }

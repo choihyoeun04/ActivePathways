@@ -6,6 +6,7 @@
     --left-column-width: clamp(220px, 22vw, 280px);
 }
 
+
 body {
     font-family: Arial, sans-serif;
     background: rgb(142, 201, 191);
@@ -64,6 +65,46 @@ h1 {
     min-width: clamp(300px, 30vw, 400px);
     height: 100%;               
     overflow: hidden;           
+}
+
+#dataControlsWrapper {
+    display: none; 
+}
+
+.data-tabs-container {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    margin-top: clamp(10px, 1.5vh, 12px);
+}
+
+/* Ensures buttons within the tab-nav sit horizontally */
+#tab-nav {
+    display: flex; /* Ensures buttons line up horizontally */
+    background-color: transparent;
+    /* Only round the top corners of the tab bar itself */
+    border-radius: 8px 8px 0 0; 
+    border-bottom: 1px solid #ccc; /* Separator between tabs and content */
+}
+
+/* Tab Button Styling */
+.tab-button {
+    background-color: inherit;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    padding: 10px 20px;
+    transition: 0.3s;
+    font-size: 16px;
+    /* Remove rounding from the bottom corners to connect with the content */
+    border-radius: 5px 5px 0 0; 
+}
+
+/* Style the active/current tab button to make it visually stand out */
+.tab-button.active {
+    background-color: rgb(133, 185, 176);; /* Use white to make it look like it's connected to the content area */
+    font-weight: bold;
 }
 
 @media (max-width: 768px) {
@@ -187,6 +228,7 @@ button:hover {
     font-weight: bold;
     font-size: clamp(12px, 1.4vw, 14px);
 }
+
 
 .cy-container {
     position: relative;
@@ -389,3 +431,16 @@ input[type="range"]:focus {
     font-size: clamp(9px, 1.1vw, 11px);
 }
 
+/*CHECK THIS LATER*/
+.data-display {
+    background: aliceblue;
+    border-radius: clamp(8px, 1.2vw, 12px);
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: clamp(15px, 2vw, 20px);
+    margin-top: clamp(5px, 1.5vh, 5px);
+    flex: 0 0 auto;
+    height: auto;
+    max-height: 200px;
+    overflow-y: auto;
+}

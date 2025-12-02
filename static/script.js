@@ -10,6 +10,11 @@ const exportPdfBtn = document.getElementById('exportPdfBtn');
 const statusBox = document.getElementById('status');
 const cyDiv = document.getElementById('cy');
 
+const dataControlsWrapper = document.getElementById('dataControlsWrapper');
+
+// const hideLabelsContainer = document.getElementById('hideLabelsContainer'); 
+const hideLabelsToggle = document.getElementById('hideLabelsToggle');
+
 let cy = null;
 let showPie = false; // global toggle state
 let hideLabels = false; // global toggle state for hiding labels
@@ -69,8 +74,37 @@ if (nodeSliderContainer) {
     });
 }
 
+if (hideLabelsToggle) {
+    hideLabelsToggle.addEventListener('change', (e) => {
+        if (!cy) return;
+        hideLabels = e.target.checked;
+        updateNodeStyles();
+    });
+}
 
 // LISTENERS 
+
+// cy.ready(function() {
+//     populateAllTables();
+// });
+
+// // --- Click Handling for Single Element View ---
+// cy.on('tap', 'node', function(evt) {
+//     displayClickedElementData(evt.target, 'node');
+// });
+
+// cy.on('tap', 'edge', function(evt) {
+//     displayClickedElementData(evt.target, 'edge');
+// });
+
+// // Add an event to restore the full tables when clicking the graph background
+// cy.on('tap', function(evt) {
+//   if (evt.target === cy) {
+//     document.getElementById('node-data').querySelector('h3').innerText = 'All Node Data';
+//     document.getElementById('edge-data').querySelector('h3').innerText = 'All Edge Data';
+//     populateAllTables(); // Re-populate with the full list
+//   }
+// });
 
 // zoom button
 document.getElementById("zoomIn").addEventListener("click", (e) => {
@@ -176,8 +210,8 @@ form.addEventListener('submit', async (e) => {
         
         createPieToggle();
         createPieLegend();
-        createHideLabelsToggle();
-
+        dataControlsWrapper.style.display = 'block';
+        
         const edgeThreshold = edgeThresholdInput ? parseFloat(edgeThresholdInput.value) || 0.375 : 0.375;
         const nodeThreshold = nodeThresholdInput ? parseFloat(nodeThresholdInput.value) || 1.0 : 1.0;
 
@@ -265,18 +299,36 @@ form.addEventListener('submit', async (e) => {
             node.data('displayed_label', originalLabel);
         });
 
-        // debugging console logs
+
+        cy.on('tap', 'node, edge', function(evt) {
+            var element = evt.target;
+            var data = element.data(); 
+
+            // call a function to generate and display the table
+            displayDataInfo(data);
+        });
+
+        // clear the display when clicking the graph background
+        cy.on('tap', function(evt) {
+            if (evt.target === cy) {
+                document.getElementById('data-display').innerHTML = '<p>Click a node or an edge to see its data.</p>';
+            }
+        });
+
+        // add tap event handlers for debugging console logs
         cy.on('tap', 'edge', (e) => {
             const edge = e.target;
-            console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
-            console.log('cutoff threshold:', edgeThreshold);
+            console.log("data: ", edge.data()); 
+            // console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
+            // console.log('cutoff threshold:', parseFloat(edgeThresholdInput.value));
         });
 
         cy.on('tap', 'node', (e) => {
             const node = e.target;
-            console.log('subgroupData:', node.data('subgroupData'));
-            console.log('-log10(pvalue)_max:', node.data('log10_pval'));
-            console.log('gs_size:', node.data('gs_size'));
+            console.log("data: ", node.data());
+            // console.log('subgroupData:', node.data('subgroupData'));
+            // console.log('-log10(pvalue)_max:', node.data('log10_pval'));
+            // console.log('gs_size:', node.data('gs_size'));
         });
 
         // apply style based on toggled pie chart check
@@ -310,7 +362,7 @@ edgeThresholdInput.addEventListener("touchstart", (e) => {
     }
 }, true); // Use capture phase
 
-// Handle click on the slider track/thumb area
+// handle click on the slider track/thumb area
 edgeThresholdInput.addEventListener("click", (e) => {
     if (edgeThresholdInput.disabled) {
         e.preventDefault();
