@@ -6,7 +6,6 @@
     --left-column-width: clamp(220px, 22vw, 280px);
 }
 
-
 body {
     font-family: Arial, sans-serif;
     background: rgb(142, 201, 191);
@@ -27,7 +26,7 @@ h1 {
 .container {
     display: flex;
     flex-direction: row;
-    height: 90vh;              
+    min-height: 90vh; 
     width: 100%;
     gap: clamp(10px, 2vw, 20px);
     padding: clamp(10px, 2vw, 20px);
@@ -63,12 +62,15 @@ h1 {
     display: flex;
     flex-direction: column;
     min-width: clamp(300px, 30vw, 400px);
-    height: 100%;               
-    overflow: hidden;           
+    min-height: 80vh; 
+    overflow: visible;
 }
 
 #dataControlsWrapper {
     display: none; 
+    flex: 0 0 auto; 
+    min-height: 200px; 
+    overflow: hidden;
 }
 
 .data-tabs-container {
@@ -79,16 +81,14 @@ h1 {
     margin-top: clamp(10px, 1.5vh, 12px);
 }
 
-/* Ensures buttons within the tab-nav sit horizontally */
 #tab-nav {
-    display: flex; /* Ensures buttons line up horizontally */
+    display: flex; 
     background-color: transparent;
-    /* Only round the top corners of the tab bar itself */
     border-radius: 8px 8px 0 0; 
-    border-bottom: 1px solid #ccc; /* Separator between tabs and content */
+    border-bottom: 1px solid #ccc;
 }
 
-/* Tab Button Styling */
+/* tab button styling */
 .tab-button {
     background-color: inherit;
     border: none;
@@ -97,13 +97,11 @@ h1 {
     padding: 10px 20px;
     transition: 0.3s;
     font-size: 16px;
-    /* Remove rounding from the bottom corners to connect with the content */
     border-radius: 5px 5px 0 0; 
 }
 
-/* Style the active/current tab button to make it visually stand out */
 .tab-button.active {
-    background-color: rgb(133, 185, 176);; /* Use white to make it look like it's connected to the content area */
+    background-color: rgb(133, 185, 176);
     font-weight: bold;
 }
 
@@ -232,7 +230,8 @@ button:hover {
 
 .cy-container {
     position: relative;
-    flex: 1;                     
+    flex: 1 1 auto; 
+    min-height: 60vh; 
     width: 100%;
     background: aliceblue;
     border-radius: clamp(8px, 1.2vw, 12px);
@@ -407,7 +406,6 @@ input[type="range"]:focus {
     padding: clamp(10px, 1.5vw, 12px);
     z-index: 1000;
     font-size: clamp(10px, 1.2vw, 12px);
-    /* max-width: 300px; */
     display: none;
 }
 
@@ -431,16 +429,69 @@ input[type="range"]:focus {
     font-size: clamp(9px, 1.1vw, 11px);
 }
 
-/*CHECK THIS LATER*/
-.data-display {
+.tab-content {
     background: aliceblue;
-    border-radius: clamp(8px, 1.2vw, 12px);
+    border-radius: 0 0 clamp(8px, 1.2vw, 12px) clamp(8px, 1.2vw, 12px);
     border: 1px solid #ddd;
+    border-top: none;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    padding: clamp(15px, 2vw, 20px);
-    margin-top: clamp(5px, 1.5vh, 5px);
+    padding: clamp(10px, 1.5vw, 15px);
+    padding-bottom: clamp(10px, 1.5vw, 15px); /* Normal bottom padding */
     flex: 0 0 auto;
-    height: auto;
     max-height: 200px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.table-scroll-area {
     overflow-y: auto;
+    overflow-x: auto;
+    max-height: 180px;
+    flex: 1;
+    box-sizing: border-box;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: clamp(11px, 1.2vw, 13px);
+    background: white;
+}
+
+.data-table thead {
+    background-color: rgb(142, 201, 191);
+    color: white;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.data-table th {
+    padding: clamp(8px, 1vh, 10px) clamp(10px, 1.5vw, 12px);
+    text-align: left;
+    font-weight: bold;
+    border: 1px solid #ddd;
+}
+
+.data-table td {
+    padding: clamp(6px, 0.8vh, 8px) clamp(10px, 1.5vw, 12px);
+    border: 1px solid #ddd;
+    background: white;
+}
+
+.data-table tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+.data-table tbody tr:hover {
+    background-color: #f0f0f0;
+}
+
+#node-data {
+    display: block;
+}
+
+#edge-data {
+    display: none;
 }
