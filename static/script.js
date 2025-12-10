@@ -12,8 +12,11 @@ const cyDiv = document.getElementById('cy');
 
 const dataControlsWrapper = document.getElementById('dataControlsWrapper');
 
-// const hideLabelsContainer = document.getElementById('hideLabelsContainer'); 
 const hideLabelsToggle = document.getElementById('hideLabelsToggle');
+
+const geneFullTextModal = document.getElementById('fullTextModal');
+const geneFullTextCloseBtn = document.getElementById('fullTextCloseBtn');
+const modalBackdrop = document.getElementById('modalBackdrop');
 
 let cy = null;
 let showPie = false; // global toggle state
@@ -23,6 +26,8 @@ let allEdges = []; // store all edges for threshold filtering
 let allNodes = []; // store all nodes for threshold filtering
 let edgeThresholdTimeout = null; // debounce timer for edge threshold
 let nodeThresholdTimeout = null; // debounce timer for node threshold
+let midGraphW = cyDiv.clientWidth / 2;
+let midGraphH = cyDiv.clientHeight / 2;
 
 //set the bubble to the initial value and set up slider handlers
 setupSlider('edge_threshold', 'edge_bubble');
@@ -31,20 +36,19 @@ setupSlider('node_threshold', 'node_bubble');
 // initially disable sliders since no graph is loaded yet
 updateSliderState();
 
-// Add click handlers to slider containers to show alerts when disabled
-// This works more reliably than trying to capture events on disabled inputs
+// add click handlers to slider containers to show alerts when disabled
 const edgeSliderContainer = edgeThresholdInput?.closest('.slider-container');
 const nodeSliderContainer = nodeThresholdInput?.closest('.slider-container');
 
 if (edgeSliderContainer) {
     edgeSliderContainer.addEventListener('click', (e) => {
-        // Only show alert if the slider itself is disabled and user clicked on the slider area
+        // only show alert if the slider itself is disabled and user clicked on the slider area
         if (edgeThresholdInput.disabled) {
-            // Check if click was on the slider or its track (not on labels)
+            // check if click was on the slider 
             const sliderRect = edgeThresholdInput.getBoundingClientRect();
             const clickY = e.clientY;
             const clickX = e.clientX;
-            // Check if click is within slider bounds
+            // check if click is within slider bounds
             if (clickX >= sliderRect.left && clickX <= sliderRect.right && 
                 clickY >= sliderRect.top && clickY <= sliderRect.bottom) {
                 e.preventDefault();
@@ -57,13 +61,13 @@ if (edgeSliderContainer) {
 
 if (nodeSliderContainer) {
     nodeSliderContainer.addEventListener('click', (e) => {
-        // Only show alert if the slider itself is disabled and user clicked on the slider area
+        // only show alert if the slider itself is disabled and user clicked on the slider area
         if (nodeThresholdInput.disabled) {
-            // Check if click was on the slider or its track (not on labels)
+            // check if click was on the slider
             const sliderRect = nodeThresholdInput.getBoundingClientRect();
             const clickY = e.clientY;
             const clickX = e.clientX;
-            // Check if click is within slider bounds
+            // check if click is within slider bounds
             if (clickX >= sliderRect.left && clickX <= sliderRect.right && 
                 clickY >= sliderRect.top && clickY <= sliderRect.bottom) {
                 e.preventDefault();
@@ -83,29 +87,6 @@ if (hideLabelsToggle) {
 }
 
 // LISTENERS 
-
-// cy.ready(function() {
-//     populateAllTables();
-// });
-
-// // --- Click Handling for Single Element View ---
-// cy.on('tap', 'node', function(evt) {
-//     displayClickedElementData(evt.target, 'node');
-// });
-
-// cy.on('tap', 'edge', function(evt) {
-//     displayClickedElementData(evt.target, 'edge');
-// });
-
-// // Add an event to restore the full tables when clicking the graph background
-// cy.on('tap', function(evt) {
-//   if (evt.target === cy) {
-//     document.getElementById('node-data').querySelector('h3').innerText = 'All Node Data';
-//     document.getElementById('edge-data').querySelector('h3').innerText = 'All Edge Data';
-//     populateAllTables(); // Re-populate with the full list
-//   }
-// });
-
 // zoom button
 document.getElementById("zoomIn").addEventListener("click", (e) => {
     e.preventDefault();
@@ -113,7 +94,7 @@ document.getElementById("zoomIn").addEventListener("click", (e) => {
     const newLevel = Math.min(cy.zoom() * 1.2, cy.maxZoom());
     cy.zoom({
         level: newLevel,
-        renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 }
+        renderedPosition: { x: midGraphW, y: midGraphH }
     });
 });
 
@@ -123,7 +104,7 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
     const newLevel = Math.max(cy.zoom() * 0.8, cy.minZoom());
     cy.zoom({
         level: newLevel,
-        renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 }
+        renderedPosition: { x: midGraphW, y: midGraphH }
     });
 });
 
@@ -181,7 +162,6 @@ form.addEventListener('submit', async (e) => {
     updateSliderState();
 
     const formData = new FormData(form);
-    console.log("Submitting form data:", formData);
 
     try {
         const response = await fetch('/run_activepathways', {
@@ -195,16 +175,11 @@ form.addEventListener('submit', async (e) => {
         }
 
         const data = await response.json();
-        console.log("Received data:", data);
-        console.log("Data elements:", data.elements);
-        console.log("Data elements edges:", data.elements?.edges);
-        console.log("Data elements nodes:", data.elements?.nodes);
 
         // store all edges and nodes for threshold filtering
         allEdges = data.elements.edges || [];
         allNodes = data.elements.nodes || [];
-        console.log('Stored all edges:', allEdges.length);
-        console.log('Stored all nodes:', allNodes.length);
+
 
         loadSuccessText();
         
@@ -265,8 +240,16 @@ form.addEventListener('submit', async (e) => {
                 {
                     selector: 'node:selected',
                     style: {
-                        'border-width': 2,
-                        'border-color': '#5b5959'
+                        'border-width': 3,
+                        'border-color': '#FFE656',
+                    }
+                },
+                {
+                    selector: 'edge:selected',
+                    style: {
+                        'width': `mapData(similarity_coefficient, ${edgeThreshold}, 1, 2, 6)`,
+                        'line-color': '#FFE656',
+                        'opacity': 1
                     }
                 }
             ],
@@ -302,37 +285,45 @@ form.addEventListener('submit', async (e) => {
 
         cy.on('tap', 'node, edge', function(evt) {
             var element = evt.target;
-            var data = element.data(); 
-
-            // call a function to generate and display the table
-            displayDataInfo(data);
-        });
-
-        // clear the display when clicking the graph background
-        cy.on('tap', function(evt) {
-            if (evt.target === cy) {
-                document.getElementById('data-display').innerHTML = '<p>Click a node or an edge to see its data.</p>';
+            const selected = cy.$(':selected');
+            
+            // if the clicked element is already selected and there are other selected elements, show all selected, otherwise just the clicked element
+            if (selected.length > 1 && element.selected()) {
+                updateTableFromSelection();
+            } else {
+                // show single element or update selection display
+                var data = element.data();
+                displayDataInfo(data, element);
             }
         });
 
-        // add tap event handlers for debugging console logs
-        cy.on('tap', 'edge', (e) => {
-            const edge = e.target;
-            console.log("data: ", edge.data()); 
-            // console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
-            // console.log('cutoff threshold:', parseFloat(edgeThresholdInput.value));
+        // update table when selection changes (ctrl+click, etc.)
+        cy.on('select', 'node, edge', function(evt) {
+            updateTableFromSelection();
         });
 
-        cy.on('tap', 'node', (e) => {
-            const node = e.target;
-            console.log("data: ", node.data());
-            // console.log('subgroupData:', node.data('subgroupData'));
-            // console.log('-log10(pvalue)_max:', node.data('log10_pval'));
-            // console.log('gs_size:', node.data('gs_size'));
+        cy.on('unselect', 'node, edge', function(evt) {
+            updateTableFromSelection();
+        });
+
+        // show all nodes data when clicking the graph background
+        cy.on('tap', function(evt) {
+            if (evt.target === cy) {
+                // deselect all elements
+                cy.$(':selected').unselect();
+                // show all nodes data
+                displayAllData('node');
+            }
         });
 
         // apply style based on toggled pie chart check
         updateNodeStyles();
+        
+        // initialize tables with all nodes and edges data
+        displayAllData('node');
+        displayAllData('edge');
+        // ensure node tab is active by default
+        openTab(null, 'node-data');
 
     } catch (err) {
         console.error("Error:", err);
@@ -343,7 +334,7 @@ form.addEventListener('submit', async (e) => {
 });
 
 // handlers to show alert when slider is clicked while disabled
-// Use capture phase to catch events before they're blocked by disabled state
+// use capture phase to catch events before they're blocked by disabled state
 edgeThresholdInput.addEventListener("mousedown", (e) => {
     if (edgeThresholdInput.disabled) {
         e.preventDefault();
@@ -351,7 +342,7 @@ edgeThresholdInput.addEventListener("mousedown", (e) => {
         alert("Can't adjust edge cutoff when no network is loaded.");
         return false;
     }
-}, true); // Use capture phase
+}, true); // use capture phase
 
 edgeThresholdInput.addEventListener("touchstart", (e) => {
     if (edgeThresholdInput.disabled) {
@@ -360,7 +351,7 @@ edgeThresholdInput.addEventListener("touchstart", (e) => {
         alert("Can't adjust edge cutoff when no network is loaded.");
         return false;
     }
-}, true); // Use capture phase
+}, true); // use capture phase
 
 // handle click on the slider track/thumb area
 edgeThresholdInput.addEventListener("click", (e) => {
@@ -370,7 +361,7 @@ edgeThresholdInput.addEventListener("click", (e) => {
         alert("Can't adjust edge cutoff when no network is loaded.");
         return false;
     }
-}, true); // Use capture phase
+}, true); // use capture phase
 
 // updates as edge threshold changes
 edgeThresholdInput.addEventListener("input", () => {
@@ -522,3 +513,13 @@ newSessionBtn.addEventListener('click', () => {
         clearCurrentSession();
     }
 });
+
+// add listener to close button for gene list
+if (geneFullTextCloseBtn) {
+    geneFullTextCloseBtn.addEventListener('click', () => {
+        if (geneFullTextModal) {
+            geneFullTextModal.style.display = 'none'; // hide modal
+            modalBackdrop.style.display = 'none'; // hide backdrop 
+        }
+    });
+}

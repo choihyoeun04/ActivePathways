@@ -137,7 +137,6 @@ def create_app():
         #attempt run of R Script
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, check=True)
-            print(result)
         except subprocess.CalledProcessError as e:
             #clean up temp directories before returning error
             shutil.rmtree(base_dir)
@@ -190,10 +189,8 @@ def create_app():
                     "gs_size": gs_sizes.get(term_id)})
 
 
-        # Final nodes list
+        # final nodes list
         nodes = list(nodes.values())
-
-
         edges = []
 
         ids = list(gene_sets.keys())
@@ -203,8 +200,10 @@ def create_app():
                 a, b = ids[i], ids[j]
                 set_a, set_b = gene_sets[a], gene_sets[b]
                 intersection = len(set_a & set_b)
+                shared_genes_set = list(set_a & set_b)
                 union = len(set_a | set_b)
                 min_size = min(len(set_a), len(set_b))
+
 
                 if union == 0 or min_size == 0:
                     continue  # skip empty sets
@@ -213,13 +212,17 @@ def create_app():
                 overlap = intersection / min_size
                 combined_weight = 0.5 * jaccard + 0.5 * overlap  # weights adjustable later
 
+                shared_interaction_string = ", ".join(sorted(list(shared_genes_set)))
+
                 # always add edges, frontend handles threshold filtering
                 edges.append({
                     "data": {
                         "id": f"e{i}_{j}",
                         "source": a,
                         "target": b,
-                        "similarity_coefficient": combined_weight #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
+                        "similarity_coefficient": combined_weight, #here similarity_coefficient is calculated for edge thickness in Cytoscape.js
+                        "overlap_size": intersection,
+                        "overlap_genes": shared_interaction_string
                     }
                 })
 

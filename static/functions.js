@@ -523,6 +523,49 @@ function restoreSession(sessionData) {
             return meetsEdgeThreshold && sourceExists && targetExists;
         });
         
+        // Update style to include yellow highlights for selected elements
+        const updatedStyle = sessionData.style || [];
+        // Find and update node:selected style
+        let nodeSelectedIndex = updatedStyle.findIndex(s => s.selector === 'node:selected');
+        if (nodeSelectedIndex >= 0) {
+            updatedStyle[nodeSelectedIndex] = {
+                selector: 'node:selected',
+                style: {
+                    'border-width': 3,
+                    'border-color': '#FFE656',
+                }
+            };
+        } else {
+            updatedStyle.push({
+                selector: 'node:selected',
+                style: {
+                    'border-width': 3,
+                    'border-color': '#FFE656',
+                }
+            });
+        }
+        // Add edge:selected style if not present (edgeThreshold already declared above)
+        let edgeSelectedIndex = updatedStyle.findIndex(s => s.selector === 'edge:selected');
+        if (edgeSelectedIndex < 0) {
+            updatedStyle.push({
+                selector: 'edge:selected',
+                style: {
+                    'width': `mapData(similarity_coefficient, ${edgeThreshold}, 1, 2, 6)`,
+                    'line-color': '#FFE656',
+                    'opacity': 1
+                }
+            });
+        } else {
+            updatedStyle[edgeSelectedIndex] = {
+                selector: 'edge:selected',
+                style: {
+                    'width': `mapData(similarity_coefficient, ${edgeThreshold}, 1, 2, 6)`,
+                    'line-color': '#FFE656',
+                    'opacity': 1
+                }
+            };
+        }
+        
         // create Cytoscape graph with filtered data
         cy = cytoscape({
             container: cyDiv,
@@ -530,7 +573,7 @@ function restoreSession(sessionData) {
                 nodes: filteredNodes,
                 edges: filteredEdges
             },
-            style: sessionData.style,
+            style: updatedStyle,
             layout: sessionData.layout,
             minZoom: 0.1,
             maxZoom: 5
@@ -549,38 +592,39 @@ function restoreSession(sessionData) {
             node.data('displayed_label', originalLabel);
         });
 
-        // tap event to display data info
         cy.on('tap', 'node, edge', function(evt) {
             var element = evt.target;
-            var data = element.data(); 
-
-            // call a function to generate and display the table
-            displayDataInfo(data);
-        });
-
-        // clear the display when clicking the graph background
-        cy.on('tap', function(evt) {
-            if (evt.target === cy) {
-                document.getElementById('data-display').innerHTML = '<p>Click a node or an edge to see its data.</p>';
+            const selected = cy.$(':selected');
+            
+            // if the clicked element is already selected and there are other selected elements, show all selected, otherwise, show just the clicked element
+            if (selected.length > 1 && element.selected()) {
+                updateTableFromSelection();
+            } else {
+                // show single element or update selection display
+                var data = element.data();
+                displayDataInfo(data, element);
             }
         });
 
-        // add tap event handlers for debugging console logs
-        cy.on('tap', 'edge', (e) => {
-            const edge = e.target;
-            console.log("data: ", edge.data()); 
-            // console.log('similarity_coefficient:', edge.data('similarity_coefficient'));
-            // console.log('cutoff threshold:', parseFloat(edgeThresholdInput.value));
+        // update table when selection changes (for ctrl+click, etc.)
+        cy.on('select', 'node, edge', function(evt) {
+            updateTableFromSelection();
         });
 
-        cy.on('tap', 'node', (e) => {
-            const node = e.target;
-            console.log("data: ", node.data());
-            // console.log('subgroupData:', node.data('subgroupData'));
-            // console.log('-log10(pvalue)_max:', node.data('log10_pval'));
-            // console.log('gs_size:', node.data('gs_size'));
+        cy.on('unselect', 'node, edge', function(evt) {
+            updateTableFromSelection();
         });
-        
+
+        // show all nodes data when clicking the graph background
+        cy.on('tap', function(evt) {
+            if (evt.target === cy) {
+                // deselect all elements
+                cy.$(':selected').unselect();
+                // show all nodes data
+                displayAllData('node');
+            }
+        });
+
         // recreate all toggles and legends
         createPieToggle();
         createPieLegend();
@@ -592,6 +636,12 @@ function restoreSession(sessionData) {
         // apply current pie chart state
         updateNodeStyles();
         
+        // initialize tables with all nodes and edges data
+        displayAllData('node');
+        displayAllData('edge');
+        // Ensure node tab is active by default
+        openTab(null, 'node-data');
+        
         loadSuccessText();
 
 
@@ -601,6 +651,30 @@ function restoreSession(sessionData) {
         statusBox.className = "error";
         // disable sliders on error
         updateSliderState();
+    }
+}
+
+// function to update table based on current selection
+function updateTableFromSelection() {
+    const selected = cy.$(':selected');
+    
+    if (selected.length > 0) {
+        // display all selected elements
+        const selectedNodes = selected.filter('node');
+        const selectedEdges = selected.filter('edge');
+        
+        // prioritize edges if any are selected, otherwise show nodes
+        if (selectedEdges.length > 0) {
+            const edgesData = selectedEdges.map(edge => edge.data());
+            displayDataInfo(edgesData, selectedEdges.toArray());
+        }
+        if (selectedNodes.length > 0) {
+            const nodesData = selectedNodes.map(node => node.data());
+            displayDataInfo(nodesData, selectedNodes.toArray());
+        }
+    } else {
+        // no selection, show all nodes
+        displayAllData('node');
     }
 }
 
@@ -703,149 +777,255 @@ async function exportNetwork() {
     }
 }
 
-// function displayDataInfo(data) {
-//   var tableHtml = '<h3>Element Data</h3>';
-//   tableHtml += '<table style="width:100%; border-collapse: collapse;">';
-  
-//   // Create table header (optional, but good practice)
-//   tableHtml += '<thead><tr><th style="border: 1px solid #ccc; padding: 8px;">Field</th><th style="border: 1px solid #ccc; padding: 8px;">Value</th></tr></thead>';
-//   tableHtml += '<tbody>';
-  
-//   // Loop through all data fields (including your custom ones like similarity coefficient or pvalue)
-//   for (var key in data) {
-//     if (data.hasOwnProperty(key)) {
-//       var displayKey = key.replace(/_/g, ' '); // Makes 'p_value' display as 'p value'
-//       var value = data[key];
-      
-//       tableHtml += '<tr>';
-//       tableHtml += '<td style="border: 1px solid #ccc; padding: 8px; font-weight: bold;">' + displayKey + '</td>';
-//       // Format number for better readability (e.g., scientific notation for small p-values)
-//       if (typeof value === 'number') {
-//         value = value.toFixed(4);
-//       }
-//       tableHtml += '<td style="border: 1px solid #ccc; padding: 8px;">' + value + '</td>';
-//       tableHtml += '</tr>';
-//     }
-//   }
-  
-//   tableHtml += '</tbody></table>';
-  
-//   // Update the HTML element
-//   document.getElementById('data-display').innerHTML = tableHtml;
-// }
+// handles logic for switching between tabs
+function openTab(evt, tabName) {
+    var i, tabcontent, tablinks;
 
-// /**
-//  * Handles the logic for switching between tabs.
-//  */
-// function openTab(evt, tabName) {
-//     var i, tabcontent, tablinks;
+    // get all elements with class="tab-content" and hide them
+    tabcontent = document.getElementsByClassName("tab-content");
+    for (i = 0; i < tabcontent.length; i++) {
+        tabcontent[i].style.display = "none";
+    }
 
-//     // Get all elements with class="tab-content" and hide them
-//     tabcontent = document.getElementsByClassName("tab-content");
-//     for (i = 0; i < tabcontent.length; i++) {
-//         tabcontent[i].style.display = "none";
-//     }
+    // get all elements with class="tab-button" and remove the "active" class
+    tablinks = document.getElementsByClassName("tab-button");
+    for (i = 0; i < tablinks.length; i++) {
+        tablinks[i].className = tablinks[i].className.replace(" active", "");
+    }
 
-//     // Get all elements with class="tab-button" and remove the "active" class
-//     tablinks = document.getElementsByClassName("tab-button");
-//     for (i = 0; i < tablinks.length; i++) {
-//         tablinks[i].className = tablinks[i].className.replace(" active", "");
-//     }
-
-//     // Show the current tab, and add an "active" class to the button that opened the tab
-//     document.getElementById(tabName).style.display = "block";
-//     evt.currentTarget.className += " active";
-// }
-
-// /**
-//  * A reusable function to generate the HTML table from an array of element data.
-//  * @param {Array<Object>} elementsData - An array of data objects ({id: 'n1', ...})
-//  * @param {Array<string>} headers - The headers (keys) to include in the table.
-//  */
-// function generateTableHtml(elementsData, headers) {
-//     if (elementsData.length === 0) {
-//         return '<p>No data to display.</p>';
-//     }
-
-//     let tableHtml = '<table class="data-table"><thead><tr>';
+    // show the current tab
+    document.getElementById(tabName).style.display = "block";
     
-//     // Header Row
-//     headers.forEach(header => {
-//         tableHtml += `<th>${header.replace(/_/g, ' ')}</th>`;
-//     });
-//     tableHtml += '</tr></thead><tbody>';
+    // add "active" class to the correct button
+    if (evt) {
+        evt.currentTarget.className += " active";
+    } else {
+        // this case occurs when we click on a node or edge, onclick is not triggered, but we want to update display depending on which one was clicked
+        const buttons = document.getElementById('tab-nav').querySelectorAll('.tab-button');
+        const targetButton = Array.from(buttons).find(btn => btn.getAttribute('onclick').includes(tabName));
+        if (targetButton) {
+             targetButton.className += " active";
+        }
+    }
+}
 
-//     // Data Rows
-//     elementsData.forEach(data => {
-//         tableHtml += '<tr>';
-//         headers.forEach(header => {
-//             let value = data[header] !== undefined ? data[header] : '-';
-//             // Format numbers for pvalue/coefficient
-//             if (typeof value === 'number') {
-//                 value = value.toExponential(3); // Use exponential notation for small/complex numbers
-//             }
-//             tableHtml += `<td>${value}</td>`;
-//         });
-//         tableHtml += '</tr>';
-//     });
-
-//     tableHtml += '</tbody></table>';
-//     return tableHtml;
-// }
-
-
-
-// function populateAllTables() {
-//     // 1. Get ALL node data and define the columns to show
-//     const nodesData = cy.nodes().map(node => node.data());
-//     // Get all unique keys from the first few nodes to define the columns
-//     const nodeHeaders = Array.from(new Set(nodesData.flatMap(d => Object.keys(d)))).sort(); 
+// function to display node or edge data in the tab-content section, can accept single data object or array of data objects
+function displayDataInfo(data, element) {
+    if (!data) return;
     
-//     // 2. Get ALL edge data and define the columns to show
-//     const edgesData = cy.edges().map(edge => edge.data());
-//     // Get all unique keys from the first few edges to define the columns
-//     const edgeHeaders = Array.from(new Set(edgesData.flatMap(d => Object.keys(d)))).sort(); 
-
-//     // Generate and insert Node Table (Full List)
-//     const nodeTableHtml = generateTableHtml(nodesData, nodeHeaders);
-//     document.getElementById('node-table-content').innerHTML = nodeTableHtml;
-
-//     // Generate and insert Edge Table (Full List)
-//     const edgeTableHtml = generateTableHtml(edgesData, edgeHeaders);
-//     document.getElementById('edge-table-content').innerHTML = edgeTableHtml;
-// }
-
-// function displayClickedElementData(element, type) {
-//     const data = element.data();
-//     const dataArray = [data]; // Put the single object into an array for the table function
-
-//     // Define columns to show (similar to populateAllTables but only for the clicked element)
-//     const headers = Object.keys(data).sort();
-//     const tableHtml = generateTableHtml(dataArray, headers);
-
-//     const contentDivId = type === 'node' ? 'node-table-content' : 'edge-table-content';
-//     const contentContainerId = type === 'node' ? 'node-data' : 'edge-data';
-//     const tabButtonId = type === 'node' ? 0 : 1; // Index 0 for Node, Index 1 for Edge
-
-//     // Update the title to show it's a single element
-//     document.getElementById(contentContainerId).querySelector('h3').innerText = `Selected ${type.charAt(0).toUpperCase() + type.slice(1)} Data (ID: ${data.id})`;
-
-//     // Insert the single row table
-//     document.getElementById(contentDivId).innerHTML = tableHtml;
-
-//     // Programmatically switch to the correct tab and make it active
-//     const tabButtons = document.getElementsByClassName("tab-button");
-//     const targetTabContent = document.getElementById(contentContainerId);
+    // handle both single element and array of elements
+    const dataArray = Array.isArray(data) ? data : [data];
+    if (dataArray.length === 0) return;
     
-//     // 1. Hide all tabs
-//     document.getElementsByClassName("tab-content")[0].style.display = 'none';
-//     document.getElementsByClassName("tab-content")[1].style.display = 'none';
+    // determine if it's a node or edge from the first element
+    const firstData = dataArray[0];
+    let isNode;
+    if (element && typeof element.isNode === 'function') {
+        isNode = element.isNode();
+    } else if (Array.isArray(element) && element.length > 0) {
+        isNode = element[0].isNode();
+    } else {
+        // fallback: edges have 'source' and 'target', nodes don't
+        isNode = !firstData.hasOwnProperty('source') && !firstData.hasOwnProperty('target');
+    }
+    const tabName = isNode ? 'node-data' : 'edge-data';
     
-//     // 2. Remove 'active' class from all buttons
-//     tabButtons[0].className = tabButtons[0].className.replace(" active", "");
-//     tabButtons[1].className = tabButtons[1].className.replace(" active", "");
+    // // get all unique headers from all data objects NOT DOING IT DYNAMICALLY FOR NOW
+    // let allHeaders = new Set();
+    // dataArray.forEach(d => {
+    //     Object.keys(d).forEach(key => {
+    //         if (typeof d[key] !== 'object' || d[key] === null) {
+    //             allHeaders.add(key);
+    //         }
+    //     });
+    // });
+    
+    // define standard headers based on element type
+    let headers;
+    if (isNode) {
+        headers = ['id', 'label', 'pval', 'log10_pval', 'gs_size'];
+    } else {
+        headers = ['id', 'source', 'target', 'similarity_coefficient', 'overlap_size', 'overlap_genes'];
+    }
+    
+    // generate table HTML
+    const tableHtml = generateTableHtml(dataArray, headers);
+    
+    // update the tab content
+    const tableContentDiv = document.getElementById(tabName).querySelector('.table-scroll-area');
+    if (tableContentDiv) {
+        tableContentDiv.innerHTML = tableHtml;
+    }
+    
+    // switch to the correct tab
+    openTab(null, tabName);
+}
 
-//     // 3. Show the target tab and make the button active
-//     targetTabContent.style.display = 'block';
-//     tabButtons[tabButtonId].className += " active";
-// }
+// function to display all nodes or edges data
+function displayAllData(elementType) {
+    if (!cy) return;
+    
+    const tabName = elementType === 'node' ? 'node-data' : 'edge-data';
+    const elements = elementType === 'node' ? cy.nodes() : cy.edges();
+    const elementsData = elements.map(el => el.data());
+    
+    if (elementsData.length === 0) {
+        const tableContentDiv = document.getElementById(tabName).querySelector('.table-scroll-area');
+        if (tableContentDiv) {
+            tableContentDiv.innerHTML = `<p>No ${elementType} data to display.</p>`;
+        }
+        return;
+    }
+    
+    // get all unique headers from all data objects  -> NOT DOING IT DYNAMICALLY FOR NOW
+    // let allHeaders = new Set();
+    // elementsData.forEach(d => {
+    //     Object.keys(d).forEach(key => {
+    //         if (typeof d[key] !== 'object' || d[key] === null) {
+    //             allHeaders.add(key);
+    //         }
+    //     });
+    // });
+
+    
+    // define standard headers based on element type
+    let headers;
+    if (elementType === 'node') {
+        headers = ['id', 'label', 'pval', 'log10_pval', 'gs_size'];
+    } else {
+        headers = ['id', 'source', 'target', 'similarity_coefficient','overlap_size', 'overlap_genes'];
+    }
+    
+    
+    // generate table HTML
+    const tableHtml = generateTableHtml(elementsData, headers);
+    
+    // update the tab content
+    const tableContentDiv = document.getElementById(tabName).querySelector('.table-scroll-area');
+    if (tableContentDiv) {
+        tableContentDiv.innerHTML = tableHtml;
+    }
+    
+    // switch to the correct tab
+    openTab(null, tabName);
+}
+
+// function that generates HTML table from data, using an array of data objects and specified headers
+function generateTableHtml(elementsData, headers) {
+    if (elementsData.length === 0 || headers.length === 0) {
+        return '<p>No data to display.</p>';
+    }
+
+    let tableHtml = '<table class="data-table"><thead><tr>';
+    
+    // header row
+    headers.forEach(header => {
+        // add label for the header 
+        tableHtml += `<th>${header}</th>`;
+    });
+    tableHtml += '</tr></thead><tbody>';
+    
+    elementsData.forEach(data => {
+    tableHtml += '<tr>';
+    headers.forEach(header => {
+        let value = data[header] !== undefined ? data[header] : '-';
+        
+        if (typeof value === 'number') {
+            if ((header.includes('pval') || header.includes('coefficient')) && value < 0.01) {
+                // scientific notation for small p-values/coefficients
+                value = value.toExponential(3); 
+            } else if (header.includes('gs_size') || header.includes('overlap_size')) {
+                // integer for sizes and counts
+                value = Math.round(value); 
+            } else {
+                // fixed decimal for all other numbers
+                value = value.toFixed(4);
+            }
+        } 
+
+        // handle the long gene lists
+        if (header === 'overlap_genes' && typeof value === 'string') {
+            let geneList = value;
+            const maxGenes = 4; 
+            
+            const genesArray = geneList.split(/,\s*/).filter(g => g.length > 0);
+            
+            if (genesArray.length > maxGenes) {
+                
+                const truncatedList = genesArray.slice(0, maxGenes).join(', ');
+                
+                // replacing any ' with \' to avoid incomplete gene lists/ incomplete names
+                const escapedFullText = geneList.replace(/'/g, "\\'").replace(/"/g, '\\"');
+                
+                value = `
+                    ${truncatedList} ...
+                    <a href="#" onclick="event.preventDefault(); showFullTextModal('${escapedFullText}')" 
+                    style="white-space: nowrap; color: blue; text-decoration: underline;">
+                    (${genesArray.length} Genes - View All)
+                    </a>
+                `;
+                
+                tableHtml += `<td class="truncated-cell">${value}</td>`;
+                return; 
+            }
+        }
+
+        // handle objects/arrays converting to strings
+        if (typeof value === 'object' && value !== null) {
+            value = value.toString();
+        }
+
+        // final cell insertion for all non-truncated cells
+        tableHtml += `<td>${value}</td>`;
+    });
+    tableHtml += '</tr>';
+});
+
+    tableHtml += '</tbody></table>';
+    return tableHtml;
+}
+
+// function to update table based on current selection
+function updateTableFromSelection() {
+    const selected = cy.$(':selected');
+    
+    if (selected.length > 0) {
+        // display all selected elements
+        const selectedNodes = selected.filter('node');
+        const selectedEdges = selected.filter('edge');
+        
+        // show nodes or edges depending on which is selected
+        if (selectedEdges.length > 0) {
+            const edgesData = selectedEdges.map(edge => edge.data());
+            displayDataInfo(edgesData, selectedEdges.toArray());
+        } else if (selectedNodes.length > 0) {
+            const nodesData = selectedNodes.map(node => node.data());
+            displayDataInfo(nodesData, selectedNodes.toArray());
+        }
+    } else {
+        // no selection, show all nodes
+        displayAllData('node');
+    }
+}
+
+
+// function that displays the full content of the long gene list cell
+
+function showFullTextModal(fullText) {
+    const modal = document.getElementById('fullTextModal');
+    const backdrop = document.getElementById('modalBackdrop'); 
+    const textarea = document.getElementById('fullTextContent');
+    
+    // format the text for better readability (one gene per line)
+    const formattedText = fullText.replace(/,\s*/g, '\n');
+    
+    // set the content and display the popup box
+    textarea.value = formattedText;
+
+    // show the popup box and the backdrop
+    modal.style.display = 'flex';
+    backdrop.style.display = 'block';
+    
+    // automatically select the text in the textarea for easy copying
+    textarea.select();
+}
