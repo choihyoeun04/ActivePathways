@@ -194,7 +194,8 @@ def create_app():
         # paths to the outputs
         pathways_txt = os.path.join(output_dir, "cyto_out_pathways.txt")
         gmt_file_out = os.path.join(output_dir, "cyto_out_pathways.gmt")  
-        subgroups_txt = os.path.join(output_dir, "cyto_out_subgroups.txt") #using this for the pie chart on nodes
+        #using this for the pie chart on nodes
+        subgroups_txt = os.path.join(output_dir, "cyto_out_subgroups.txt")
 
         # generate Cytoscape.js elements
         # parse GMT for edges
@@ -262,8 +263,6 @@ def create_app():
                 combined_weight = 0.5 * jaccard + 0.5 * overlap  # weights adjustable later
 
                 shared_interaction_string = ", ".join(sorted(list(shared_genes_set)))
-
-                print(shared_interaction_string)
 
                 # always add edges, frontend handles threshold filtering
                 edges.append({
