@@ -5,6 +5,19 @@ import math
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
+def get_sep(file_path):
+    # determine separator based on file extension
+    file_ext = os.path.splitext(file_path)[1].lower()
+    
+    if file_ext == '.csv':
+        separator = ','
+    elif file_ext in ('.tsv', '.txt'):
+        separator = '\t'
+    else:
+        separator = None # should never reach here due to prior validation
+
+    return separator
+
 #split instruct line into lists we can use later
 def parse_instruct(instruct_line):
     match = re.search(
@@ -100,6 +113,42 @@ def create_app():
         gmt_file.save(gmt_path)
         if fc_file:
             fc_file.save(fc_path)
+
+        #check that all files are valid (by checking file extension)
+        if not pval_file.filename.endswith(('.csv', '.tsv')) or not gmt_file.filename.endswith(('.gmt')) or (fc_file and not fc_file.filename.endswith(('.csv', '.tsv'))):
+            shutil.rmtree(base_dir)
+            return jsonify({"error": "Invalid file format. Please ensure you are uploading a CSV/TSV file for P-value and Fold Change and a GMT file for gene sets."}), 400
+
+        #input validation for fc and pval files (don't need to check for mismatch if there is no fc file)
+        if fc_file:
+            try:
+                # read pval and fc files
+                df_pval = pd.read_csv(pval_path, sep= get_sep(pval_path), index_col=0)
+                df_fc = pd.read_csv(fc_path, sep= get_sep(fc_path), index_col=0)
+
+                # remove rows with any NA values
+                cleaned_pval = df_pval.dropna()
+                cleaned_fc = df_fc.dropna()
+
+                # check that both files have the same dimensions (rows and columns)
+                if cleaned_pval.shape != cleaned_fc.shape:
+                    error_msg = f"P-value file and FC file have different dimensions: P-value {cleaned_pval.shape} vs. FC {cleaned_fc.shape}."
+                    raise ValueError(error_msg)
+
+                # check that both files have the same indices
+                if not cleaned_pval.index.equals(cleaned_fc.index):
+                    error_msg = "P-value file and FC file have mismatched row names."
+                    raise ValueError(error_msg)
+
+                # check that they have the same column names
+                if not cleaned_pval.columns.equals(cleaned_fc.columns):
+                    error_msg = "P-value file and FC file have mismatched column names."
+                    raise ValueError(error_msg)
+
+            except Exception as e:
+                # clean up temp directories before returning error
+                shutil.rmtree(base_dir)
+                return jsonify({"error": f"{e}"}), 400
 
         #define output file paths
         cytoscape_prefix = os.path.join(output_dir, "cyto_out_")
@@ -213,6 +262,8 @@ def create_app():
                 combined_weight = 0.5 * jaccard + 0.5 * overlap  # weights adjustable later
 
                 shared_interaction_string = ", ".join(sorted(list(shared_genes_set)))
+
+                print(shared_interaction_string)
 
                 # always add edges, frontend handles threshold filtering
                 edges.append({
