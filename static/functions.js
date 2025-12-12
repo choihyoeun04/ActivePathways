@@ -931,15 +931,12 @@ function generateTableHtml(elementsData, headers) {
         let value = data[header] !== undefined ? data[header] : '-';
         
         if (typeof value === 'number') {
-            if ((header.includes('pval') || header.includes('coefficient')) && value < 0.01) {
-                // scientific notation for small p-values/coefficients
-                value = value.toExponential(3); 
-            } else if (header.includes('gs_size') || header.includes('overlap_size')) {
+            if (header.includes('gs_size') || header.includes('overlap_size')) {
                 // integer for sizes and counts
                 value = Math.round(value); 
             } else {
                 // fixed decimal for all other numbers
-                value = value.toFixed(4);
+                value = value.toFixed(17);
             }
         } 
 
