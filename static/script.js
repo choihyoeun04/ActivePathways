@@ -164,6 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // handle invalid file extension error using statusBox
                 loadErrorText(`"${fileExtension}" is not a recognized FC file extension format. Please upload a .csv or .tsv file.`);
                 e.target.value = null; 
+                if (constraintContainer) constraintContainer.style.display = 'none';
                 return;
             }
 
