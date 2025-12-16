@@ -92,6 +92,10 @@ def create_app():
         gmt_file = request.files["gmt_file"]
         #optional file, don't always need it 
         fc_file = request.files.get("fc_file") 
+        #optional depending on whether we have fc file or not
+        constraints_vector_json = request.form.get('constraints_vector')
+        # initialize to None
+        constraints_r_vector_str = None
 
         # #create unique 8 char directory for current run
         # run_id = str(uuid.uuid4())[:8]   
@@ -113,6 +117,17 @@ def create_app():
         gmt_file.save(gmt_path)
         if fc_file:
             fc_file.save(fc_path)
+            if constraints_vector_json:
+                try:
+                    # decode the JSON string back into a Python list
+                    constraints_list = json.loads(constraints_vector_json) 
+                    
+                    # format into R vector string
+                    constraints_r_vector_str = "c(" + ", ".join(map(str, constraints_list)) + ")"
+        
+                except json.JSONDecodeError:
+                    # handle JSON decode error
+                    pass
 
         #check that all files are valid (by checking file extension)
         if not pval_file.filename.endswith(('.csv', '.tsv')) or not gmt_file.filename.endswith(('.gmt')) or (fc_file and not fc_file.filename.endswith(('.csv', '.tsv'))):
@@ -182,7 +197,9 @@ def create_app():
     
         if fc_file:
             cmd.extend(["-b", fc_path])
-        
+            if constraints_r_vector_str:
+                cmd.extend(["-f", constraints_r_vector_str])
+
         #attempt run of R Script
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, check=True)

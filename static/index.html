@@ -23,6 +23,12 @@
           <label>Fold Change file (TSV/CSV) - optional:
             <input type="file" name="fc_file">
           </label>
+
+          <div id="fcConstraintContainer" class="fc-constraint-container">
+              <label class="slider-title">Constraint Vector </label>
+              <div id="constraintInputs" class="constraint-grid"></div>
+              <p id="constraintWarning" class="constraint-warning"></p>
+          </div>
           
           <label>GMT file:
             <input type="file" name="gmt_file" required>

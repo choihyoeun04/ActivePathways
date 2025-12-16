@@ -20,7 +20,9 @@ option_list <- list(
   make_option(c("-d","--cytoscape_file_prefix"), type="character", default=NULL,
               help=""),
   make_option(c("-e","--enriched_pathways_file"), type="character", default=NULL,
-              help="")
+              help=""),
+  make_option(c("-f","--constraints_r_vector_str"), type="character", default=NULL,
+              help="R-vector string for ActivePathways constraints (e.g., 'c(1, -1, 0, 0)').")
 )
 
 parser <- OptionParser(usage = "%prog -i data.csv etc.", option_list=option_list)
@@ -55,7 +57,28 @@ if (!is.null(opt$fc_file)) {
   scores_dir = as.matrix(fc_df)
   rownames(scores_dir) = rownames(fc_df)
   cat("Number of columns in scores_dir:", ncol(scores_dir), "separator", fc_separator, "\n")
-  scores_dir[,c(3,4)] = 0
+}
+
+# dynamic constraint vector handling
+constraints_r_vector <- NULL
+
+if (!is.null(scores_dir)) {
+   if (!is.null(opt$constraints_r_vector_str)) { 
+      # convert the string (e.g., 'c(1, -1, 0)') into a true R vector
+      constraints_r_vector <- eval(parse(text = opt$constraints_r_vector_str))
+   } 
+  
+  # dynamically zero out the FC file columns that the user wants to be directionless
+  if (!is.null(constraints_r_vector)) {
+      # find the columns where the constraint is set to 0
+      zero_constraint_indices = which(constraints_r_vector == 0)
+      
+      # if any zero constraints exist, set those columns in scores_dir to zero
+      if (length(zero_constraint_indices) > 0) {
+          # set the corresponding columns in scores_dir to zero
+          scores_dir[, zero_constraint_indices] = 0
+      }
+  }
 }
 
 # run ActivePathways; RNA, Methylation, CNAs, SNVs, SVs
@@ -63,7 +86,7 @@ if (!is.null(scores_dir)) {
   # Directional mode
   pos_enriched_pathways = ActivePathways(scores,
                                          scores_direction=scores_dir,
-                                         constraints_vector=c(-1, 1, 0, 0),
+                                         constraints_vector=constraints_r_vector,
                                          opt$gmt_file,
                                          cytoscape_file_tag=opt$cytoscape_file_prefix,
                                          geneset_filter=c(min_genes, max_genes),

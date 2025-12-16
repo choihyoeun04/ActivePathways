@@ -28,6 +28,7 @@ let edgeThresholdTimeout = null; // debounce timer for edge threshold
 let nodeThresholdTimeout = null; // debounce timer for node threshold
 let midGraphW = cyDiv.clientWidth / 2;
 let midGraphH = cyDiv.clientHeight / 2;
+let numCVColumns = 0; // number of columns in the constraints vector
 
 //set the bubble to the initial value and set up slider handlers
 setupSlider('edge_threshold', 'edge_bubble');
@@ -134,8 +135,75 @@ document.querySelectorAll('.cy-controls button').forEach(button => {
     });
 });
 
+// used to update for constraint vectors based on FC file columns
+document.addEventListener('DOMContentLoaded', () => {
+    const fcFileInput = document.querySelector('input[name="fc_file"]');
+    const constraintContainer = document.getElementById('fcConstraintContainer');
+
+    if (fcFileInput) {
+        fcFileInput.addEventListener('change', (e) => {
+            const fcFile = e.target.files[0];
+            clearStatusDisplay();
+            
+            if (!fcFile) {
+                // no file selected, hide the constraints container
+                if (constraintContainer) constraintContainer.style.display = 'none';
+                return;
+            }
+
+            const fileName = fcFile.name;
+            const fileExtension = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
+            let separator = null;
+            
+            // determine separator based on extension
+            if (fileExtension === '.csv') {
+                separator = ',';
+            } else if (fileExtension === '.tsv') {
+                separator = '\t';
+            } else {
+                // handle invalid file extension error using statusBox
+                loadErrorText(`"${fileExtension}" is not a recognized FC file extension format. Please upload a .csv or .tsv file.`);
+                e.target.value = null; 
+                return;
+            }
+
+            // reading a couple of lines to determine the file columns
+            const reader = new FileReader();
+            
+            reader.onload = (event) => {
+                const text = event.target.result;
+                const headerLine = text.split('\n')[0];
+                
+                // split using detected separator (tab or comma)
+                const headersTab = headerLine.split(separator);
+                const numCols = headersTab.length;
+                //remove "" from headers if present
+                const cleanHeadersTab = headersTab.slice(1).map(h => h.replace(/^"(.*)"$/, '$1').trim());
+
+
+                // check if the file is likely empty or just a header row (min 2 columns expected: ID + 1 value)
+                if (numCols < 2) {
+                    loadErrorText("FC file appears empty or incorrectly formatted. Please ensure it has at least one Gene ID column and one data column.");
+                    if (constraintContainer) constraintContainer.style.display = 'none';
+                    return;
+                }
+
+                // first column is the row indices
+                const numDataCols = numCols - 1;
+                numCVColumns = numDataCols; // update global variable for use in form submission
+                
+                // display constraints inputs
+                createConstraintSelectors(numDataCols, cleanHeadersTab); 
+            };
+            
+            reader.readAsText(fcFile);
+        });
+    }
+});
+
 // form submit handler
 form.addEventListener('submit', async (e) => {
+    
     e.preventDefault();
     statusBox.innerHTML = 'Loading Network <span class="hourglass">⏳</span>';
     statusBox.className = "";
@@ -163,7 +231,24 @@ form.addEventListener('submit', async (e) => {
 
     const formData = new FormData(form);
 
+
     try {
+        // constraints vector handling
+        const fcFile = document.querySelector('input[name="fc_file"]').files[0];
+        
+        if (fcFile) {
+            constraintsVector = getAndValidateConstraints(numCVColumns);
+            if (!constraintsVector) {
+                throw new Error("Please fix the constraint vector issues and try again.");
+            } else {
+                formData.append('constraints_vector', JSON.stringify(constraintsVector));
+                console.log(formData.get('constraints_vector'));
+                // reset constraint vector
+                document.getElementById('fcConstraintContainer').style.display = 'none';
+            }
+
+
+        }
         const response = await fetch('/run_activepathways', {
             method: 'POST',
             body: formData

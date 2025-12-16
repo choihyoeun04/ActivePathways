@@ -526,3 +526,52 @@ input[type="range"]:focus {
     margin-bottom: 10px;
     flex-grow: 1; 
 }
+
+.fc-constraint-container {
+    display: none; 
+    margin-top: 15px;
+    text-align: center;
+}
+
+.constraint-grid {
+    display: flex;
+    flex-wrap: nowrap; 
+    
+    overflow-x: auto; 
+    gap: 5px; 
+    padding-bottom: 5px; 
+    justify-content: center;
+}
+
+.constraint-input-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 1 120px;       
+    max-width: 200px;     
+    min-width: 40px;     
+}
+
+.wrapped-label {
+    display: block;
+    width: 100%;           
+    white-space: normal;   
+    word-break: break-word;
+    margin-bottom: 6px;
+    font-size: 0.75em;    
+    text-align: center;
+    line-height: 1.2;     
+}
+
+.constraint-input-wrapper select {
+    width: 100%; 
+    padding: 3px;
+    font-size: 0.9em;
+    text-align: center;
+}
+
+.constraint-warning {
+    color: red;
+    font-size: 0.9em;
+    margin-top: 5px;
+}

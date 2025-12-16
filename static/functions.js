@@ -9,6 +9,18 @@ function loadSuccessText() {
     setTimeout(() => { statusBox.textContent = ""; }, 1000);
 }
 
+//function to load error text
+function loadErrorText(message) {
+    statusBox.textContent = `Error: ${message} `;
+    statusBox.className = "error";
+}
+
+// function to clear status display
+function clearStatusDisplay() {
+    statusBox.textContent = "";
+    statusBox.className = "";
+}
+
 // function to reset file input fields
 function resetFileInputs() {
   const fileInputs = document.querySelectorAll('input[type="file"]');
@@ -1025,4 +1037,84 @@ function showFullTextModal(fullText) {
     
     // automatically select the text in the textarea for easy copying
     textarea.select();
+}
+
+// function that creates the constraint selector boxes based on column count
+ function createConstraintSelectors(numCols, headers) {
+    const container = document.getElementById('constraintInputs');
+    container.innerHTML = '';
+    
+    // show the whole section
+    document.getElementById('fcConstraintContainer').style.display = 'block';
+
+    for (let i = 0; i < numCols; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'constraint-input-wrapper';
+        
+        // label for the column (Col1, Col2, etc.)
+        const label = document.createElement('span');
+
+        label.title = headers[i];    
+        label.className = 'wrapped-label'
+
+        label.textContent = `${headers[i]}`;
+
+        // select box for constraint value (default is 0)
+        const select = document.createElement('select');
+        select.id = `const_c${i + 1}`;
+        select.name = `const_c${i + 1}`;
+
+        // options: -1, 0 (default), 1
+        select.innerHTML = `
+            <option value="-1">-1</option>
+            <option value="0">0</option>
+            <option value="1">+1</option>
+        `;
+        select.value = "0"; 
+
+        wrapper.appendChild(label);
+        wrapper.appendChild(select);
+        container.appendChild(wrapper);
+    }
+ }
+
+ // function to get and validate constraints vector
+ function getAndValidateConstraints(numCols) {
+    // check if columns are detected
+    if (numCols === 0) {
+        // safety check
+        loadErrorText("Fold Change file detected but column count is unknown.");
+        return false;
+    }
+
+    const constraintVector = [];
+    let sumOfAbsConstraints = 0;
+    
+    for (let i = 0; i < numCols; i++) {
+        const input = document.getElementById(`const_c${i + 1}`);
+        // ensure input exists and convert value to a number
+        const value = input ? parseFloat(input.value) : 0;
+        constraintVector.push(value);
+        sumOfAbsConstraints += Math.abs(value);
+    }
+
+    // check if constraint vector is all zeros (No Directionality)
+    if (sumOfAbsConstraints === 0) {
+        
+        const userChoice = confirm(
+            "WARNING: Your constraint vector is all zeros! \n\n" +
+            "This means the analysis will run in Non-Directional Mode (Brown's Method) " +
+            "and the Fold Change data will be ignored for directional scoring.\n\n" +
+            "Click OK to continue (Non-Directional) or Cancel to return and update the vector."
+        );
+        
+        if (!userChoice) {
+            // User chose to return and update constraints
+            loadErrorText('Please update constraints vector or remove the FC file.');
+            return false; 
+        } 
+        // otherwise, the function returns the all-zero vector.
+    }
+    
+    return constraintVector;
 }
