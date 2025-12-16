@@ -452,11 +452,6 @@ function updateSliderState() {
         }
     }
     
-    // update button states
-    const saveSessionBtn = document.getElementById('saveSession');
-    if (saveSessionBtn) {
-        saveSessionBtn.disabled = !hasGraph;
-    }
 }
 
 // helper function to clear current session

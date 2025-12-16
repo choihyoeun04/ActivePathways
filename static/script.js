@@ -242,7 +242,6 @@ form.addEventListener('submit', async (e) => {
                 throw new Error("Please fix the constraint vector issues and try again.");
             } else {
                 formData.append('constraints_vector', JSON.stringify(constraintsVector));
-                console.log(formData.get('constraints_vector'));
                 // reset constraint vector
                 document.getElementById('fcConstraintContainer').style.display = 'none';
             }
@@ -522,11 +521,11 @@ nodeThresholdInput.addEventListener("input", () => {
 
 // save session listener
 saveSessionBtn.addEventListener('click', () => {
+
     if (!cy || cy.nodes().length === 0) {
         alert("There is no session to save yet!");
         return;
     }
-
     // collecting session data
     const sessionData = {
         elements: cy.json().elements,
@@ -595,7 +594,7 @@ newSessionBtn.addEventListener('click', () => {
         );
     } else {
         // no unsaved data, proceed directly
-        clearCurrentSession();
+        alert("No network displayed to clear.");
     }
 });
 

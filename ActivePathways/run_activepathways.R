@@ -56,7 +56,6 @@ if (!is.null(opt$fc_file)) {
   fc_df = read.csv(opt$fc_file, sep=fc_separator, row.names=1)
   scores_dir = as.matrix(fc_df)
   rownames(scores_dir) = rownames(fc_df)
-  cat("Number of columns in scores_dir:", ncol(scores_dir), "separator", fc_separator, "\n")
 }
 
 # dynamic constraint vector handling
