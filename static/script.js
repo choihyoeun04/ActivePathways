@@ -138,7 +138,40 @@ document.querySelectorAll('.cy-controls button').forEach(button => {
 // used to update for constraint vectors based on FC file columns
 document.addEventListener('DOMContentLoaded', () => {
     const fcFileInput = document.querySelector('input[name="fc_file"]');
+    const pvalFileInput = document.querySelector('input[name="pvalue_file"]');
+    const gmtFileInput = document.querySelector('input[name="gmt_file"]');
     const constraintContainer = document.getElementById('fcConstraintContainer');
+
+    // file input change handlers for pval, fc file, and gmt file
+    if (pvalFileInput) {
+        pvalFileInput.addEventListener('change', (e) => {
+            const pvalFile = e.target.files[0];
+            clearStatusDisplay();
+            const fileName = pvalFile.name;
+            const fileExtension = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
+            if (fileExtension !== '.csv' && fileExtension !== '.tsv') {
+                loadErrorText(`"${fileExtension}" is not a recognized P-value file extension format. Please upload a .csv or .tsv file.`);
+                e.target.value = null; 
+                return;
+            }
+
+        });
+    }
+
+    if (gmtFileInput) {
+        gmtFileInput.addEventListener('change', (e) => {
+            const gmtFile = e.target.files[0];
+            clearStatusDisplay();
+            const fileName = gmtFile.name;
+            const fileExtension = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
+            if (fileExtension !== '.gmt') {
+                loadErrorText(`"${fileExtension}" is not a recognized GMT file extension format. Please upload a .gmt file.`);
+                e.target.value = null; 
+                return;
+            }
+
+        });
+    }
 
     if (fcFileInput) {
         fcFileInput.addEventListener('change', (e) => {

@@ -129,11 +129,6 @@ def create_app():
                     # handle JSON decode error
                     pass
 
-        #check that all files are valid (by checking file extension)
-        if not pval_file.filename.endswith(('.csv', '.tsv')) or not gmt_file.filename.endswith(('.gmt')) or (fc_file and not fc_file.filename.endswith(('.csv', '.tsv'))):
-            shutil.rmtree(base_dir)
-            return jsonify({"error": "Invalid file format. Please ensure you are uploading a CSV/TSV file for P-value and Fold Change and a GMT file for gene sets."}), 400
-
         #input validation for fc and pval files (don't need to check for mismatch if there is no fc file)
         if fc_file:
             try:
