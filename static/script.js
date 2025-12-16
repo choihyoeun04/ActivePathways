@@ -594,7 +594,7 @@ newSessionBtn.addEventListener('click', () => {
         );
     } else {
         // no unsaved data, proceed directly
-        alert("No network displayed to clear.");
+        alert("No network displayed to clear!");
     }
 });
 
