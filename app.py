@@ -81,6 +81,38 @@ def create_app():
     def index():
         return app.send_static_file("index.html")
 
+    #route to serve example files
+    @app.route("/get_example_files")
+    def get_example_files():
+        try:
+            examples_dir = os.path.join(BASE_DIR, "static", "examples")
+            
+            with open(os.path.join(examples_dir, "example_pvalues.tsv"), 'r') as f:
+                pvalues_content = f.read()
+            
+            with open(os.path.join(examples_dir, "example_foldchange.tsv"), 'r') as f:
+                foldchange_content = f.read()
+                
+            with open(os.path.join(examples_dir, "example_pathways.gmt"), 'r') as f:
+                gmt_content = f.read()
+            
+            return jsonify({
+                "pvalues": {
+                    "filename": "example_pvalues.tsv",
+                    "content": pvalues_content
+                },
+                "foldchange": {
+                    "filename": "example_foldchange.tsv", 
+                    "content": foldchange_content
+                },
+                "gmt": {
+                    "filename": "example_pathways.gmt",
+                    "content": gmt_content
+                }
+            })
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
     #route to handle ActivePathways execution
     @app.route("/run_activepathways", methods=["POST"])
     def run_activepathways():

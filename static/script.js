@@ -9,6 +9,7 @@ const newSessionBtn = document.getElementById('newSession');
 const exportPdfBtn = document.getElementById('exportPdfBtn');
 const statusBox = document.getElementById('status');
 const cyDiv = document.getElementById('cy');
+const useExampleBtn = document.getElementById('useExampleBtn');
 
 const dataControlsWrapper = document.getElementById('dataControlsWrapper');
 
@@ -16,6 +17,10 @@ const hideLabelsToggle = document.getElementById('hideLabelsToggle');
 
 const geneFullTextModal = document.getElementById('fullTextModal');
 const geneFullTextCloseBtn = document.getElementById('fullTextCloseBtn');
+const previewModal = document.getElementById('previewModal');
+const previewCloseBtn = document.getElementById('previewCloseBtn');
+const previewTitle = document.getElementById('previewTitle');
+const previewContent = document.getElementById('previewContent');
 const modalBackdrop = document.getElementById('modalBackdrop');
 
 let cy = null;
@@ -109,6 +114,54 @@ document.getElementById("zoomOut").addEventListener("click", (e) => {
     });
 });
 
+// example data button handler
+useExampleBtn.addEventListener('click', async () => {
+    try {
+        useExampleBtn.disabled = true;
+        useExampleBtn.textContent = 'Loading...';
+        
+        const response = await fetch('/get_example_files');
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.error || 'Failed to load example files');
+        }
+        
+        // create File objects from the text content
+        const pvalFile = new File([data.pvalues.content], data.pvalues.filename, { type: 'text/tab-separated-values' });
+        const fcFile = new File([data.foldchange.content], data.foldchange.filename, { type: 'text/tab-separated-values' });
+        const gmtFile = new File([data.gmt.content], data.gmt.filename, { type: 'text/plain' });
+        
+        // create DataTransfer objects to set files
+        const pvalTransfer = new DataTransfer();
+        pvalTransfer.items.add(pvalFile);
+        document.querySelector('input[name="pvalue_file"]').files = pvalTransfer.files;
+        
+        const fcTransfer = new DataTransfer();
+        fcTransfer.items.add(fcFile);
+        document.querySelector('input[name="fc_file"]').files = fcTransfer.files;
+        
+        const gmtTransfer = new DataTransfer();
+        gmtTransfer.items.add(gmtFile);
+        document.querySelector('input[name="gmt_file"]').files = gmtTransfer.files;
+        
+        // trigger change events to update UI
+        document.querySelector('input[name="pvalue_file"]').dispatchEvent(new Event('change'));
+        document.querySelector('input[name="fc_file"]').dispatchEvent(new Event('change'));
+        document.querySelector('input[name="gmt_file"]').dispatchEvent(new Event('change'));
+        
+        statusBox.innerHTML = 'Example files loaded successfully!';
+        statusBox.className = 'success';
+        
+    } catch (error) {
+        statusBox.innerHTML = `Error loading example files: ${error.message}`;
+        statusBox.className = 'error';
+    } finally {
+        useExampleBtn.disabled = false;
+        useExampleBtn.textContent = 'Use Example Data';
+    }
+});
+
 // setup tooltip positioning for fixed position tooltips
 const positionTooltip = (button, tooltip) => {
     const rect = button.getBoundingClientRect();
@@ -146,12 +199,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pvalFileInput) {
         pvalFileInput.addEventListener('change', (e) => {
             const pvalFile = e.target.files[0];
+            const filenameDisplay = document.querySelector('.filename-display[data-for="pvalue_file"]');
+            
+            if (!pvalFile) {
+                if (filenameDisplay) filenameDisplay.textContent = '';
+                return;
+            }
+            
+            if (filenameDisplay) {
+                filenameDisplay.textContent = pvalFile.name;
+            }
             clearStatusDisplay();
+            
             const fileName = pvalFile.name;
             const fileExtension = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
             if (fileExtension !== '.csv' && fileExtension !== '.tsv') {
                 loadErrorText(`"${fileExtension}" is not a recognized P-value file extension format. Please upload a .csv or .tsv file.`);
-                e.target.value = null; 
+                e.target.value = null;
+                if (filenameDisplay) filenameDisplay.textContent = '';
                 return;
             }
 
@@ -161,12 +226,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (gmtFileInput) {
         gmtFileInput.addEventListener('change', (e) => {
             const gmtFile = e.target.files[0];
+            const filenameDisplay = document.querySelector('.filename-display[data-for="gmt_file"]');
+            
+            if (!gmtFile) {
+                if (filenameDisplay) filenameDisplay.textContent = '';
+                return;
+            }
+            
+            if (filenameDisplay) {
+                filenameDisplay.textContent = gmtFile.name;
+            }
             clearStatusDisplay();
+            
             const fileName = gmtFile.name;
             const fileExtension = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
             if (fileExtension !== '.gmt') {
                 loadErrorText(`"${fileExtension}" is not a recognized GMT file extension format. Please upload a .gmt file.`);
-                e.target.value = null; 
+                e.target.value = null;
+                if (filenameDisplay) filenameDisplay.textContent = '';
                 return;
             }
 
@@ -176,6 +253,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (fcFileInput) {
         fcFileInput.addEventListener('change', (e) => {
             const fcFile = e.target.files[0];
+            const filenameDisplay = document.querySelector('.filename-display[data-for="fc_file"]');
+            if (filenameDisplay) {
+                filenameDisplay.textContent = fcFile ? fcFile.name : '';
+            }
             clearStatusDisplay();
             
             if (!fcFile) {
@@ -641,3 +722,51 @@ if (geneFullTextCloseBtn) {
         }
     });
 }
+
+// add listener to close button for preview modal
+if (previewCloseBtn) {
+    previewCloseBtn.addEventListener('click', () => {
+        if (previewModal) {
+            previewModal.style.display = 'none';
+            modalBackdrop.style.display = 'none';
+        }
+    });
+}
+
+// add preview button listeners
+document.querySelectorAll('.preview-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        const fileInputName = btn.getAttribute('data-file');
+        const fileInput = document.querySelector(`input[name="${fileInputName}"]`);
+        
+        if (!fileInput.files[0]) {
+            alert('Please select a file first');
+            return;
+        }
+        
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = (event) => {
+            const content = event.target.result;
+            const lines = content.split('\n');
+            const preview = lines.slice(0, 100).join('\n'); // Show first 100 lines
+            
+            previewTitle.textContent = `Preview: ${file.name}`;
+            previewContent.value = preview + (lines.length > 100 ? '\n\n... (showing first 100 lines)' : '');
+            previewModal.style.display = 'block';
+            modalBackdrop.style.display = 'block';
+        };
+        
+        reader.readAsText(file);
+    });
+});
+
+// add custom file button listeners
+document.querySelectorAll('.file-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        const fileInputName = btn.getAttribute('data-for');
+        const fileInput = document.querySelector(`input[name="${fileInputName}"]`);
+        fileInput.click();
+    });
+});

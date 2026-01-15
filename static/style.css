@@ -137,6 +137,28 @@ h1 {
     width: 100%;
 }
 
+.file-input-group input[type="file"] {
+    flex: 1;
+    width: auto;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    min-width: 150px;
+}
+
+.file-input-group input[type="file"]::-webkit-file-upload-button {
+    margin-right: 8px;
+}
+
+.filename-display {
+    font-size: 12px;
+    color: #666;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    font-style: italic;
+    min-height: 16px;
+}
+
 button {
     background: rgb(142, 201, 191);
     color: white;
@@ -151,6 +173,64 @@ button {
 }
 button:hover {
     background: rgb(122, 200, 187);
+}
+
+.example-button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    width: 100%;
+}
+
+.example-button:hover {
+    background: #45a049;
+}
+
+.file-input-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+}
+
+.preview-btn {
+    background: #2196F3;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.preview-btn:hover {
+    background: #1976D2;
+}
+
+.preview-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.file-btn {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.file-btn:hover {
+    background: #45a049;
 }
 
 .session-button {
@@ -222,6 +302,13 @@ button:hover {
 }
 #status.error {
     color: red;
+    font-style: normal;
+    font-weight: bold;
+    font-size: clamp(12px, 1.4vw, 14px);
+}
+
+#status.success {
+    color: green;
     font-style: normal;
     font-weight: bold;
     font-size: clamp(12px, 1.4vw, 14px);
@@ -525,6 +612,42 @@ input[type="range"]:focus {
     resize: none; 
     margin-bottom: 10px;
     flex-grow: 1; 
+}
+
+#previewModal {
+    max-width: 95vw;
+    max-height: 95vh;
+    width: 80vw;
+    height: 70vh;
+}
+
+#previewModal .full-text-textarea {
+    height: 85%;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.modal-close-x {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: #dc3545;
+    border: none;
+    font-size: 18px;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+    padding: 0;
+    width: 25px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.modal-close-x:hover {
+    background: #c82333;
 }
 
 .fc-constraint-container {

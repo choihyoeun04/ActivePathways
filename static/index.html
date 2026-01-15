@@ -16,12 +16,23 @@
     <div class = "left-column">
       <div class="upload-card">
         <h2>Upload Files</h2>
+        <button type="button" id="useExampleBtn" class="example-button">Use Example Data</button>
         <form id="uploadForm">
           <label>P-value file (CSV/TSV):
-            <input type="file" name="pvalue_file" required>
+            <div class="file-input-group">
+              <input type="file" name="pvalue_file" required style="display: none;">
+              <button type="button" class="file-btn" data-for="pvalue_file">Choose File</button>
+              <button type="button" class="preview-btn" data-file="pvalue_file">Preview</button>
+            </div>
+            <div class="filename-display" data-for="pvalue_file"></div>
           </label>
           <label>Fold Change file (CSV/TSV) - optional:
-            <input type="file" name="fc_file">
+            <div class="file-input-group">
+              <input type="file" name="fc_file" style="display: none;">
+              <button type="button" class="file-btn" data-for="fc_file">Choose File</button>
+              <button type="button" class="preview-btn" data-file="fc_file">Preview</button>
+            </div>
+            <div class="filename-display" data-for="fc_file"></div>
           </label>
 
           <div id="fcConstraintContainer" class="fc-constraint-container">
@@ -31,7 +42,12 @@
           </div>
           
           <label>GMT file:
-            <input type="file" name="gmt_file" required>
+            <div class="file-input-group">
+              <input type="file" name="gmt_file" required style="display: none;">
+              <button type="button" class="file-btn" data-for="gmt_file">Choose File</button>
+              <button type="button" class="preview-btn" data-file="gmt_file">Preview</button>
+            </div>
+            <div class="filename-display" data-for="gmt_file"></div>
           </label>
           
           <label class="slider-title">Node Cutoff (P-value):</label>
@@ -108,6 +124,12 @@
         <h3>Full Gene List</h3>
         <textarea id="fullTextContent" class="full-text-textarea"></textarea>
         <button id="fullTextCloseBtn">Close</button>
+      </div>
+
+      <div id="previewModal" class="full-text-modal">
+        <button id="previewCloseBtn" class="modal-close-x">&times;</button>
+        <h3 id="previewTitle">File Preview</h3>
+        <textarea id="previewContent" class="full-text-textarea" readonly></textarea>
       </div>
       
     </div>
